@@ -7,53 +7,31 @@
 
 export const ALGORITHMS = {
   fcfs: {
-    label: 'FCFS — First Come, First Served',
     preemptive: false,
     key: (p) => p.arrival,
-    keyLabel: 'arrived',
-    best: 'it arrived first',
-    rule: 'Run processes in the order they arrive. Each one runs to completion. If two arrive at the same time, the lower process number goes first.',
   },
   sjf: {
-    label: 'SJF — Non-preemptive',
     preemptive: false,
     key: (p) => p.burst,
-    keyLabel: 'burst',
-    best: 'it has the smallest burst time',
-    rule: 'Whenever the CPU is free, pick the arrived process with the smallest burst time and let it run to completion. Ties: earlier arrival first, then lower process number.',
   },
   srtf: {
-    label: 'SJF — Preemptive (SRTF)',
     preemptive: true,
     key: (p, remaining) => remaining,
-    keyLabel: 'remaining',
-    best: 'it has the smallest remaining time',
-    rule: 'At every moment run the arrived process with the smallest remaining time. A new arrival takes the CPU only if its burst is strictly smaller than what the running process has left. Ties: earlier arrival first, then lower process number.',
   },
   priority: {
-    label: 'Priority — Non-preemptive',
     preemptive: false,
     usesPriority: true,
     key: (p) => p.priority,
-    keyLabel: 'priority',
-    best: 'it has the highest priority (smallest number)',
-    rule: 'Smaller number = higher priority. Whenever the CPU is free, pick the arrived process with the highest priority and let it run to completion. Ties: earlier arrival first, then lower process number.',
   },
   ppriority: {
-    label: 'Priority — Preemptive',
     preemptive: true,
     usesPriority: true,
     key: (p) => p.priority,
-    keyLabel: 'priority',
-    best: 'it has the highest priority (smallest number)',
-    rule: 'Smaller number = higher priority. At every moment run the arrived process with the highest priority; a new arrival with a strictly higher priority takes the CPU. Ties: earlier arrival first, then lower process number.',
   },
   rr: {
-    label: 'Round Robin',
     usesQuantum: true,
     // Matches how the course poses RR questions: burst times only, everyone ready at time 0.
     allArriveAtZero: true,
-    rule: 'All processes arrive at time 0 and wait in the queue in order P1, P2, P3, … The process at the front runs for at most one time quantum (q). If it is not finished, it goes to the back of the queue. If it needs less than q, it runs only what it needs.',
   },
 };
 
@@ -65,13 +43,10 @@ export const LIMITS = {
   quantum: { min: 1, max: 20 },
 };
 
-/** Returns an error message for an out-of-range value, or null when it is valid. */
+/** Returns the allowed { min, max } when the value is out of range, or null when it is valid. */
 export function validateField(field, value) {
   const { min, max } = LIMITS[field];
-  if (!Number.isInteger(value) || value < min || value > max) {
-    return `Must be a whole number from ${min} to ${max}.`;
-  }
-  return null;
+  return Number.isInteger(value) && value >= min && value <= max ? null : { min, max };
 }
 
 /**

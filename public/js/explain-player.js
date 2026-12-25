@@ -1,6 +1,7 @@
 /** The "video" player for the Explain feature: renders frames from explainer.js in a dialog. */
-import { ALGORITHMS } from './scheduler.js';
-import { buildFrames } from './explainer.js?v=3';
+import { ALGORITHMS } from './scheduler.js?v=4';
+import { buildFrames } from './explainer.js?v=4';
+import { text } from './preferences.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,18 +33,18 @@ const chip = (pid) => el('span', { class: `ex-chip c${indexOf(pid)}`, text: pid 
 const pct = (t) => `${(t / player.total) * 100}%`;
 
 /** Caption mini-markup → DOM: [P1] chip, {cls|text} highlight, **bold**. Built with textContent only. */
-function rich(text) {
+function rich(source) {
   const nodes = [];
   const pattern = /\[(P\d+)\]|\{(\w+)\|([^}]*)\}|\*\*([^*]+)\*\*/g;
   let last = 0;
-  for (const match of text.matchAll(pattern)) {
-    if (match.index > last) nodes.push(document.createTextNode(text.slice(last, match.index)));
+  for (const match of source.matchAll(pattern)) {
+    if (match.index > last) nodes.push(document.createTextNode(source.slice(last, match.index)));
     if (match[1]) nodes.push(chip(match[1]));
     else if (match[2]) nodes.push(el('span', { class: `hl ${match[2]}`, text: match[3] }));
     else nodes.push(el('b', { text: match[4] }));
     last = match.index + match[0].length;
   }
-  if (last < text.length) nodes.push(document.createTextNode(text.slice(last)));
+  if (last < source.length) nodes.push(document.createTextNode(source.slice(last)));
   return nodes;
 }
 
@@ -62,28 +63,29 @@ function renderCaption(frame) {
 function renderReady(frame) {
   const box = $('ex-ready');
   if (!frame.ready) {
-    box.replaceChildren(el('p', { class: 'ex-ready-empty', text: frame.phase === 'intro' ? 'Press Play to start.' : '' }));
+    box.replaceChildren(el('p', { class: 'ex-ready-empty', text: frame.phase === 'intro' ? text().explain.pressPlay : '' }));
     return;
   }
   const { ready } = frame;
+  const { tags: tagText } = text().explain;
   const cards = [];
   ready.items.forEach((item, i) => {
-    if (ready.kind === 'queue' && i > 0) cards.push(el('span', { class: 'ex-sep', 'aria-hidden': 'true', text: '→' }));
+    if (ready.kind === 'queue' && i > 0) cards.push(el('span', { class: 'ex-sep', 'aria-hidden': 'true', text: text().arrow }));
     const classes = ['ex-card'];
     if (item.id === ready.picked) classes.push(ready.ran ? 'ran' : 'picked');
     if (item.id === ready.preempted) classes.push('preempted');
     if (frame.justArrived.includes(item.id)) classes.push('new');
     const tags = [];
-    if (ready.kind === 'queue' && i === 0) tags.push(el('span', { class: 'ex-tag front', text: 'FRONT' }));
-    if (ready.kind === 'queue' && i === ready.items.length - 1 && i > 0) tags.push(el('span', { class: 'ex-tag back', text: 'BACK' }));
-    if (frame.justArrived.includes(item.id)) tags.push(el('span', { class: 'ex-tag arrived', text: 'NEW' }));
+    if (ready.kind === 'queue' && i === 0) tags.push(el('span', { class: 'ex-tag front', text: tagText.front }));
+    if (ready.kind === 'queue' && i === ready.items.length - 1 && i > 0) tags.push(el('span', { class: 'ex-tag back', text: tagText.back }));
+    if (frame.justArrived.includes(item.id)) tags.push(el('span', { class: 'ex-tag arrived', text: tagText.new }));
     cards.push(
       el('div', { class: classes.join(' ') }, [
         ...tags,
         chip(item.id),
         el('span', { class: 'ex-card-value', text: `${item.label} ${item.value}` }),
-        item.id === ready.picked ? el('span', { class: 'ex-arrow', text: ready.ran ? 'running' : 'picked' }) : '',
-        item.id === ready.preempted ? el('span', { class: 'ex-arrow stop', text: 'preempted' }) : '',
+        item.id === ready.picked ? el('span', { class: 'ex-arrow', text: ready.ran ? tagText.running : tagText.picked }) : '',
+        item.id === ready.preempted ? el('span', { class: 'ex-arrow stop', text: tagText.preempted }) : '',
       ]),
     );
   });
@@ -145,7 +147,7 @@ function renderTimeline(frame, animate) {
     if (animate && frame.newBlock && i === frame.blocks.length - 1) classes.push('grow');
     if (frame.ctMark && b.pid === frame.ctMark.pid) classes.push('focus');
     return el('div', { class: classes.join(' '), style: `left:${pct(b.start)};width:${pct(b.end - b.start)}` }, [
-      el('span', { text: b.pid ?? 'Idle' }),
+      el('span', { text: b.pid ?? text().idle }),
     ]);
   });
   $('ex-bar').replaceChildren(...blocks);
@@ -163,21 +165,14 @@ function renderTimeline(frame, animate) {
   fitTimeline();
 }
 
-// [text, text on phones, label for screen readers]
-const STATUS = {
-  'not-arrived': ['—', '—', 'not arrived yet'],
-  waiting: ['waiting', 'wait', 'waiting'],
-  running: ['running', 'run', 'running'],
-  done: ['done', 'done', 'done'],
-};
-
 function renderTable(frame, previous) {
   const cols = player.columns;
+  const t = text();
   const head = el('tr', {}, [
-    el('th', { 'aria-label': 'Process' }, [el('span', { class: 'long', text: 'Process' }), el('span', { class: 'short', text: 'P' })]),
+    el('th', { 'aria-label': t.process }, [el('span', { class: 'long', text: t.process }), el('span', { class: 'short', text: t.explain.processShort })]),
     ...cols.map((c) => el('th', { class: `h-${c === 'arrival' ? 'at' : c === 'burst' ? 'bt' : 'pr'}`, text: { arrival: 'AT', burst: 'BT', priority: 'Pr' }[c] })),
-    el('th', { class: 'h-bt', text: 'Left' }),
-    el('th', { text: 'Status' }),
+    el('th', { class: 'h-bt', text: t.explain.left }),
+    el('th', { text: t.explain.status }),
     el('th', { class: 'h-ct', text: 'CT' }),
     el('th', { class: 'h-tat', text: 'TAT' }),
     el('th', { class: 'h-wt', text: 'WT' }),
@@ -186,7 +181,7 @@ function renderTable(frame, previous) {
     const filled = frame.table[p.id] ?? {};
     const focus = frame.focus?.id === p.id ? frame.focus.fields : [];
     const changed = previous && previous.remaining[p.id] !== frame.remaining[p.id];
-    const [statusText, statusShort, statusLabel] = STATUS[frame.status[p.id]];
+    const [statusText, statusShort, statusLabel] = t.explain.statuses[frame.status[p.id]];
     const cell = (field) => el('td', { class: focus.includes(field) ? `focus ${field}` : '', text: filled[field] === undefined ? '' : String(filled[field]) });
     return el('tr', { class: frame.focus?.id === p.id ? 'focus-row' : '' }, [
       el('th', {}, [chip(p.id)]),
@@ -211,8 +206,8 @@ function renderAverages(frame) {
   const n = rows.length;
   const sum = (field) => rows.reduce((s, r) => s + r[field], 0);
   const parts = [];
-  if (frame.averages.tat) parts.push(el('span', { class: 'hl tat', text: `Avg TAT = ${sum('turnaround')} / ${n} = ${round(averages.turnaround)}` }));
-  if (frame.averages.wt) parts.push(el('span', { class: 'hl wt', text: `Avg WT = ${sum('waiting')} / ${n} = ${round(averages.waiting)}` }));
+  if (frame.averages.tat) parts.push(el('span', { class: 'hl tat', text: text().explain.average('TAT', sum('turnaround'), n, round(averages.turnaround)) }));
+  if (frame.averages.wt) parts.push(el('span', { class: 'hl wt', text: text().explain.average('WT', sum('waiting'), n, round(averages.waiting)) }));
   $('ex-avg').replaceChildren(...parts);
 }
 
@@ -235,7 +230,7 @@ function render(animate, cameFromTable) {
 
   const last = player.frames.length - 1;
   $('ex-progress').value = String(player.index);
-  $('ex-count').textContent = `Step ${player.index + 1} / ${player.frames.length}`;
+  $('ex-count').textContent = text().explain.count(player.index + 1, player.frames.length);
   $('ex-prev').disabled = player.index === 0;
   $('ex-next').disabled = player.index === last;
 }
@@ -272,16 +267,14 @@ function schedule() {
 function play() {
   if (player.index >= player.frames.length - 1) show(0, false);
   player.playing = true;
-  $('ex-play').textContent = 'Pause';
-  $('ex-play').setAttribute('aria-label', 'Pause');
+  $('ex-play').textContent = text().explain.pause;
   schedule();
 }
 
 function pause() {
   player.playing = false;
   clearTimeout(player.timer);
-  $('ex-play').textContent = 'Play';
-  $('ex-play').setAttribute('aria-label', 'Play');
+  $('ex-play').textContent = text().explain.play;
 }
 
 const togglePlay = () => (player.playing ? pause() : play());
@@ -325,10 +318,12 @@ export function openExplainer({ algorithmKey, processes, solution, quantum, colu
   player.solution = solution;
   player.columns = columns;
   player.total = solution.segments[solution.segments.length - 1].end;
-  player.frames = buildFrames(algorithmKey, player.processes, solution, quantum);
+  player.frames = buildFrames(algorithmKey, player.processes, solution, quantum, text());
 
-  const algo = ALGORITHMS[algorithmKey];
-  $('explainer-title').textContent = `Explain: ${algo.label}${algo.usesQuantum ? ` (q = ${quantum})` : ''}`;
+  $('explainer-title').textContent = text().explain.title(
+    text().algorithms[algorithmKey].label,
+    ALGORITHMS[algorithmKey].usesQuantum ? quantum : null,
+  );
   $('ex-progress').max = String(player.frames.length - 1);
   buildTimeline();
 

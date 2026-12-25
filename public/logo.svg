@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CPU chip with a Gantt chart inside">
+  <g fill="#8fb0ff">
+    <rect x="17" y="2" width="6" height="60" rx="3"/>
+    <rect x="29" y="2" width="6" height="60" rx="3"/>
+    <rect x="41" y="2" width="6" height="60" rx="3"/>
+    <rect x="2" y="17" width="60" height="6" rx="3"/>
+    <rect x="2" y="29" width="60" height="6" rx="3"/>
+    <rect x="2" y="41" width="60" height="6" rx="3"/>
+  </g>
+  <rect x="8" y="8" width="48" height="48" rx="10" fill="#2f5bea"/>
+  <rect x="15" y="17" width="17" height="8" rx="2.5" fill="#ffffff"/>
+  <rect x="24" y="28" width="17" height="8" rx="2.5" fill="#ffc78a"/>
+  <rect x="33" y="39" width="16" height="8" rx="2.5" fill="#9fe0b0"/>
+</svg>

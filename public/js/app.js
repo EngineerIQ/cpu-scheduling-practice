@@ -1,12 +1,12 @@
-import { ALGORITHMS, LIMITS, generateProcesses, solve, validateField } from './scheduler.js';
-import { checkGantt, isAnswerCorrect, parseNumber } from './checker.js';
-import { openExplainer } from './explain-player.js?v=3';
+import { ALGORITHMS, LIMITS, generateProcesses, solve, validateField } from './scheduler.js?v=4';
+import { checkGantt, isAnswerCorrect, parseNumber } from './checker.js?v=4';
+import { pickReason } from './explainer.js?v=4';
+import { openExplainer } from './explain-player.js?v=4';
+import { initPreferences, text } from './preferences.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 
-const COLUMN_LABELS = { arrival: 'Arrival', burst: 'Burst', priority: 'Priority' };
 const ANSWER_FIELDS = ['completion', 'turnaround', 'waiting'];
-const ANSWER_LABELS = { completion: 'Completion', turnaround: 'Turnaround', waiting: 'Waiting' };
 // Shown instead of the full names on phones, so the whole table fits without sideways scrolling.
 const SHORT_LABELS = { arrival: 'AT', burst: 'BT', priority: 'Pr', completion: 'CT', turnaround: 'TAT', waiting: 'WT' };
 
@@ -47,7 +47,7 @@ const format = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 1
 const swatch = (index) => el('span', { class: `swatch c${index}`, 'aria-hidden': 'true' });
 
 const columnHead = (field, className = '') => {
-  const label = COLUMN_LABELS[field] ?? ANSWER_LABELS[field];
+  const label = text().columns[field];
   return el('th', { scope: 'col', class: className, 'aria-label': label }, [
     el('span', { class: 'long', text: label }),
     el('span', { class: 'short', text: SHORT_LABELS[field] }),
@@ -58,7 +58,8 @@ const columnHead = (field, className = '') => {
 
 function init() {
   const algorithmSelect = $('algorithm');
-  for (const [key, a] of Object.entries(ALGORITHMS)) algorithmSelect.append(el('option', { value: key, text: a.label }));
+  for (const key of Object.keys(ALGORITHMS)) algorithmSelect.append(el('option', { value: key }));
+  nameAlgorithms();
 
   const countSelect = $('count');
   for (let n = LIMITS.count.min; n <= LIMITS.count.max; n++) countSelect.append(el('option', { value: String(n), text: String(n) }));
@@ -97,7 +98,22 @@ function init() {
   $('toggle-solution').addEventListener('click', () => setSolutionOpen(!state.solutionOpen));
   $('clear').addEventListener('click', clearAnswers);
 
+  initPreferences(languageChanged);
   newExample();
+}
+
+function nameAlgorithms() {
+  for (const option of $('algorithm').options) option.textContent = text().algorithms[option.value].label;
+}
+
+/** Redraws everything in the new language. The student's work and its marks stay. */
+function languageChanged() {
+  const wasChecked = !$('summary').hidden;
+  nameAlgorithms();
+  renderProblem();
+  problemChanged();
+  setSolutionLabel();
+  if (wasChecked) check();
 }
 
 function newExample() {
@@ -128,7 +144,7 @@ function problemChanged() {
 }
 
 function renderProblem() {
-  $('rule').textContent = algo().rule;
+  $('rule').textContent = text().algorithms[state.algorithm].rule;
   $('quantum-field').hidden = !algo().usesQuantum;
   $('process-error').textContent = '';
   renderProcessTable();
@@ -137,8 +153,8 @@ function renderProblem() {
 function renderProcessTable() {
   const cols = columns();
   const head = el('tr', {}, [
-    el('th', { scope: 'col', text: 'Process' }),
-    ...cols.map((c) => el('th', { scope: 'col', text: COLUMN_LABELS[c] })),
+    el('th', { scope: 'col', text: text().process }),
+    ...cols.map((c) => el('th', { scope: 'col', text: text().columns[c] })),
   ]);
   const rows = state.processes.map((p) =>
     el('tr', {}, [
@@ -151,7 +167,7 @@ function renderProcessTable() {
             min: LIMITS[c].min,
             max: LIMITS[c].max,
             value: String(p[c]),
-            'aria-label': `${p.id} ${COLUMN_LABELS[c]}`,
+            'aria-label': `${p.id} ${text().columns[c]}`,
             oninput: (e) => onProcessEdit(p, c, e.target),
           }),
         ]),
@@ -166,12 +182,12 @@ function onProcessEdit(process, field, input) {
   const error = validateField(field, value);
   input.setAttribute('aria-invalid', String(Boolean(error)));
   if (error) {
-    $('process-error').textContent = `${process.id} ${COLUMN_LABELS[field]}: ${error}`;
+    $('process-error').textContent = text().outOfRange(`${process.id} ${text().columns[field]}`, error.min, error.max);
     return;
   }
   process[field] = value;
   const stillInvalid = $('process-table').querySelector('[aria-invalid="true"]');
-  $('process-error').textContent = stillInvalid ? 'Fix the highlighted value — the problem uses its last valid number until then.' : '';
+  $('process-error').textContent = stillInvalid ? text().fixHighlighted : '';
   problemChanged();
 }
 
@@ -179,7 +195,7 @@ function onQuantumEdit(e) {
   const value = e.target.value.trim() === '' ? NaN : Number(e.target.value);
   const error = validateField('quantum', value);
   e.target.setAttribute('aria-invalid', String(Boolean(error)));
-  $('process-error').textContent = error ? `Time quantum: ${error}` : '';
+  $('process-error').textContent = error ? text().outOfRange(text().quantum, error.min, error.max) : '';
   if (error) return;
   state.quantum = value;
   problemChanged();
@@ -188,7 +204,7 @@ function onQuantumEdit(e) {
 /* ---------- Gantt chart drawing (shared by the preview and the solution) ---------- */
 
 function drawable(pid, start, end, mark) {
-  if (pid === null) return { label: 'Idle', colorClass: 'idle', start, end, mark };
+  if (pid === null) return { label: text().idle, colorClass: 'idle', start, end, mark };
   const index = processIndex(pid);
   return index === -1
     ? { label: '?', colorClass: 'unknown', start, end, mark }
@@ -203,7 +219,7 @@ function renderGantt(container, segments, emptyText) {
   const bar = el('div', {
     class: 'gantt-bar',
     role: 'img',
-    'aria-label': segments.map((s) => `${s.label} from ${s.start} to ${s.end}`).join(', '),
+    'aria-label': segments.map((s) => text().segment(s.label, s.start, s.end)).join(text().separator),
   });
   segments.forEach((s, i) => {
     const block = el('div', { class: `gantt-block ${s.colorClass} ${s.mark ?? ''}`, style: `flex-grow:${s.end - s.start}` }, [
@@ -221,11 +237,11 @@ function renderGantt(container, segments, emptyText) {
 const emptyBlock = () => ({ pid: '', end: '' });
 
 function renderBlocks() {
-  const options = [['', 'Choose…'], ...state.processes.map((p) => [p.id, p.id]), ['idle', 'Idle']];
+  const options = [['', text().choose], ...state.processes.map((p) => [p.id, p.id]), ['idle', text().idle]];
   const rows = state.blocks.map((block, i) => {
     const select = el(
       'select',
-      { 'aria-label': `Block ${i + 1} process`, onchange: (e) => { block.pid = e.target.value; blockChanged(); } },
+      { 'aria-label': text().blockProcess(i + 1), onchange: (e) => { block.pid = e.target.value; blockChanged(); } },
       options.map(([value, text]) => el('option', { value, text })),
     );
     select.value = options.some(([v]) => v === block.pid) ? block.pid : '';
@@ -234,8 +250,8 @@ function renderBlocks() {
       inputMode: 'numeric',
       min: 0,
       value: block.end,
-      placeholder: 'end',
-      'aria-label': `Block ${i + 1} end time`,
+      placeholder: text().end,
+      'aria-label': text().blockEnd(i + 1),
       oninput: (e) => { block.end = e.target.value; blockChanged(); },
       onkeydown: (e) => {
         if (e.key !== 'Enter') return;
@@ -248,10 +264,10 @@ function renderBlocks() {
       el('span', { class: 'block-num', text: String(i + 1), 'aria-hidden': 'true' }),
       el('span', { class: 'block-from' }),
       select,
-      el('span', { class: 'block-to', text: 'ends at' }),
+      el('span', { class: 'block-to', text: text().endsAt }),
       end,
       el('span', { class: 'mark' }),
-      el('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove block ${i + 1}`, text: '×', onclick: () => removeBlock(i) }),
+      el('button', { type: 'button', class: 'icon-btn', 'aria-label': text().removeBlock(i + 1), text: '×', onclick: () => removeBlock(i) }),
     ]);
   });
   $('blocks').replaceChildren(...rows);
@@ -294,13 +310,13 @@ function updateGanttPreview() {
   const rows = $('blocks').children;
   typed.forEach((b, i) => {
     const row = rows[i];
-    row.querySelector('.block-from').textContent = `from ${b.start}`;
+    row.querySelector('.block-from').textContent = text().from(b.start);
     const mark = state.ganttMarks?.[i];
     row.classList.toggle('ok', mark === true);
     row.classList.toggle('bad', mark === false);
     const markEl = row.querySelector('.mark');
     markEl.textContent = mark === undefined ? '' : mark ? '✓' : '✗';
-    markEl.setAttribute('aria-label', mark === undefined ? '' : mark ? 'correct' : 'wrong');
+    markEl.setAttribute('aria-label', mark === undefined ? '' : mark ? text().correct : text().wrong);
   });
 
   const segments = [];
@@ -310,7 +326,7 @@ function updateGanttPreview() {
     const mark = state.ganttMarks?.[i];
     segments.push(drawable(pid, b.start, b.end, mark === undefined ? '' : mark ? 'ok' : 'bad'));
   }
-  renderGantt($('gantt-preview'), segments, 'Your chart will appear here as you add blocks.');
+  renderGantt($('gantt-preview'), segments, text().previewEmpty);
 }
 
 /* ---------- student's table ---------- */
@@ -341,7 +357,7 @@ function answerInput(rowKey, field, label) {
 function renderAnswerTable() {
   const cols = columns();
   const head = el('tr', {}, [
-    el('th', { scope: 'col', text: 'Process' }),
+    el('th', { scope: 'col', text: text().process }),
     ...cols.map((c) => columnHead(c, 'given')),
     ...ANSWER_FIELDS.map((f) => columnHead(f)),
   ]);
@@ -349,14 +365,14 @@ function renderAnswerTable() {
     el('tr', {}, [
       el('th', { scope: 'row' }, [swatch(p.index), p.id]),
       ...cols.map((c) => el('td', { class: 'given', text: String(p[c]) })),
-      ...ANSWER_FIELDS.map((f) => answerInput(p.id, f, `${p.id} ${ANSWER_LABELS[f]}`)),
+      ...ANSWER_FIELDS.map((f) => answerInput(p.id, f, `${p.id} ${text().columns[f]}`)),
     ]),
   );
   const footer = el('tr', {}, [
-    el('th', { scope: 'row', colSpan: cols.length + 1, text: 'Average' }),
+    el('th', { scope: 'row', colSpan: cols.length + 1, text: text().average }),
     el('td', { class: 'given' }),
-    answerInput('avg', 'turnaround', 'Average turnaround'),
-    answerInput('avg', 'waiting', 'Average waiting'),
+    answerInput('avg', 'turnaround', text().averageOf(text().columns.turnaround)),
+    answerInput('avg', 'waiting', text().averageOf(text().columns.waiting)),
   ]);
   $('answer-table').replaceChildren(el('thead', {}, [head]), el('tbody', {}, rows), el('tfoot', {}, [footer]));
 }
@@ -401,37 +417,28 @@ function check() {
 }
 
 function ganttMessage(gantt) {
-  if (gantt.complete) return { ok: true, text: 'Gantt chart is correct.' };
-  if (gantt.blocks.length === 0) return { ok: false, text: 'Gantt chart: you haven’t added any blocks yet.' };
+  const t = text();
+  if (gantt.complete) return { ok: true, text: t.ganttCorrect };
+  if (gantt.blocks.length === 0) return { ok: false, text: t.ganttEmpty };
 
   const wrong = gantt.blocks.filter((b) => !b.ok);
-  if (wrong.length === 0) {
-    return { ok: false, text: `Gantt chart is correct up to time ${gantt.reached}, but it isn’t finished — keep going.` };
-  }
+  if (wrong.length === 0) return { ok: false, text: t.ganttUnfinished(gantt.reached) };
+
   const first = gantt.blocks.findIndex((b) => !b.ok);
-  const b = gantt.blocks[first];
-  const where = `Block ${first + 1}`;
-  const detail = {
-    'no-process': `${where}: choose a process or Idle.`,
-    'bad-end': `${where}: the end time must be a whole number bigger than ${b.start}.`,
-    wrong: `${where} (from ${b.start} to ${b.end}) is wrong.`,
-  }[b.problem];
-  const count = wrong.length === 1 ? '1 block is wrong' : `${wrong.length} blocks are wrong`;
-  return { ok: false, text: `Gantt chart: ${count}. First mistake — ${detail}` };
+  const { problem, start, end } = gantt.blocks[first];
+  return { ok: false, text: t.ganttMistakes(wrong.length, t.mistakes[problem](first + 1, start, end)) };
 }
 
 function showSummary(gantt, table) {
   const g = ganttMessage(gantt);
   const tableOk = table.correct === table.total;
-  let tableText = `Table: ${table.correct} of ${table.total} correct`;
-  if (table.empty > 0) tableText += ` (${table.empty} empty)`;
-  tableText += '.';
+  const tableText = text().tableScore(table.correct, table.total, table.empty);
 
   const allOk = g.ok && tableOk;
   const summary = $('summary');
   summary.className = `summary ${allOk ? 'success' : 'partial'}`;
   summary.replaceChildren(
-    ...(allOk ? [el('p', { class: 'headline', text: 'Everything is correct — well done!' })] : []),
+    ...(allOk ? [el('p', { class: 'headline', text: text().allCorrect })] : []),
     el('p', { class: g.ok ? 'line ok' : 'line bad', text: g.text }),
     el('p', { class: tableOk ? 'line ok' : 'line bad', text: tableText }),
   );
@@ -454,12 +461,15 @@ function clearAnswers() {
 
 /* ---------- solution ---------- */
 
+function setSolutionLabel() {
+  $('toggle-solution').textContent = state.solutionOpen ? text().hideSolution : text().showSolution;
+}
+
 function setSolutionOpen(open) {
   state.solutionOpen = open;
   $('solution').hidden = !open;
-  const button = $('toggle-solution');
-  button.textContent = open ? 'Hide solution' : 'Show solution';
-  button.setAttribute('aria-expanded', String(open));
+  setSolutionLabel();
+  $('toggle-solution').setAttribute('aria-expanded', String(open));
   if (open) {
     renderSolution();
     $('solution').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -474,7 +484,7 @@ function renderSolution() {
   const n = state.processes.length;
   const withWork = (value, work) => [String(value), el('span', { class: 'work', text: work })];
   const head = el('tr', {}, [
-    el('th', { scope: 'col', text: 'Process' }),
+    el('th', { scope: 'col', text: text().process }),
     ...cols.map((c) => columnHead(c, 'given')),
     ...ANSWER_FIELDS.map((f) => columnHead(f)),
   ]);
@@ -490,7 +500,7 @@ function renderSolution() {
   });
   const sum = (field) => s.rows.reduce((total, r) => total + r[field], 0);
   const footer = el('tr', {}, [
-    el('th', { scope: 'row', colSpan: cols.length + 1, text: 'Average' }),
+    el('th', { scope: 'row', colSpan: cols.length + 1, text: text().average }),
     el('td', { class: 'given' }),
     el('td', {}, withWork(format(s.averages.turnaround), `${sum('turnaround')} / ${n}`)),
     el('td', {}, withWork(format(s.averages.waiting), `${sum('waiting')} / ${n}`)),
@@ -504,39 +514,31 @@ function renderSolution() {
   );
 }
 
-function tieReason(first, second, a) {
-  if (state.algorithm === 'fcfs') return 'same arrival time, so the lower process number goes first';
-  if (first.arrival !== second.arrival) return `tie on ${a.keyLabel} (${first.value}), so the one that arrived first wins`;
-  return `tie on ${a.keyLabel} and arrival time, so the lower process number goes first`;
-}
-
 function describeStep(step) {
-  if (step.type === 'idle') return `No process is ready, so the CPU is idle until ${step.end}.`;
+  const say = text().steps;
+  if (step.type === 'idle') return say.idle(step.end);
 
-  const length = step.end - step.time;
   if (algo().usesQuantum) {
-    const after = step.remainingAfter === 0 ? 'and finishes' : `(${step.remainingAfter} left, goes to the back of the queue)`;
-    return `Queue: [${step.queue.join(', ')}]. ${step.chosen} is at the front, runs for ${length} ${after}. → ${step.time}–${step.end}`;
+    const queue = step.queue.join(text().separator);
+    return [
+      say.queue(queue, step.chosen, step.end - step.time),
+      step.remainingAfter === 0 ? say.queueFinished : say.queueLeft(step.remainingAfter),
+      say.range(step.time, step.end),
+    ].join(' ');
   }
 
-  const a = algo();
-  const [first, second] = step.ready;
-  const readyText = step.ready.map((r) => `${r.id} (${a.keyLabel} ${r.value})`).join(', ');
-  let reason;
-  if (!second) reason = 'it is the only process ready';
-  else if (second.value === first.value) reason = tieReason(first, second, a);
-  else reason = a.best;
-
-  let text = `Ready: ${readyText}. Pick ${step.chosen} because ${reason}.`;
-  if (a.preemptive && step.previous) {
-    text += step.previous.id === step.chosen
-      ? ` ${step.chosen} keeps the CPU.`
-      : ` ${step.previous.id} is preempted with ${step.previous.remaining} left.`;
+  const { valueLabel } = text().algorithms[state.algorithm];
+  const ready = step.ready.map((r) => `${r.id} (${valueLabel} ${r.value})`).join(text().separator);
+  const parts = [say.pick(ready, step.chosen, pickReason(step, state.algorithm, text()))];
+  if (algo().preemptive && step.previous) {
+    parts.push(
+      step.previous.id === step.chosen ? say.keeps(step.chosen) : say.preempted(step.previous.id, step.previous.remaining),
+    );
   }
-  if (!a.preemptive) text += ` It runs to completion → ${step.time}–${step.end}.`;
-  else if (step.remainingAfter === 0) text += ` It runs ${step.time}–${step.end} and finishes.`;
-  else text += ` It runs ${step.time}–${step.end}, when the next process arrives (${step.remainingAfter} left).`;
-  return text;
+  if (!algo().preemptive) parts.push(say.toCompletion(step.time, step.end));
+  else if (step.remainingAfter === 0) parts.push(say.finishes(step.time, step.end));
+  else parts.push(say.untilArrival(step.time, step.end, step.remainingAfter));
+  return parts.join(' ');
 }
 
 init();

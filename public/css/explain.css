@@ -19,6 +19,7 @@
   --ex-speed: 1;
   width: min(1100px, 96vw);
   max-height: 94vh;
+  overflow-x: hidden;
   padding: 16px 20px 12px;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -30,7 +31,7 @@
 
 .ex-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ex-head h2 { margin: 0; }
-.ex-head .icon-btn { margin-left: 0; }
+.ex-head .icon-btn { margin-inline-start: 0; }
 
 /* ---------- narration ---------- */
 .ex-caption {
@@ -40,7 +41,7 @@
   min-height: 100px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  border-left: 5px solid var(--accent);
+  border-inline-start: 5px solid var(--accent);
   font-size: 1.05rem;
 }
 .ex-caption li {
@@ -115,17 +116,19 @@
   font-weight: 800;
   letter-spacing: 0.04em;
 }
-.ex-tag.front { left: 6px; background: var(--accent); color: var(--accent-text); }
-.ex-tag.back { right: 6px; background: var(--muted); color: var(--surface); }
-.ex-tag.arrived { right: 6px; background: #cfe2ff; color: #0b3d91; }
+.ex-tag.front { inset-inline-start: 6px; background: var(--accent); color: var(--accent-text); }
+.ex-tag.back { inset-inline-end: 6px; background: var(--muted); color: var(--surface); }
+.ex-tag.arrived { inset-inline-end: 6px; background: #cfe2ff; color: #0b3d91; }
 
 /* ---------- Gantt timeline ---------- */
+/* Time runs left to right in both languages, and so does the progress slider. */
+.ex-timeline, #ex-progress { direction: ltr; }
 .ex-timeline { margin: 6px 16px 4px; }
 .ex-arrivals { --rows: 1; position: relative; height: calc(30px + (var(--rows) - 1) * 16px); }
 .ex-arrival {
   position: absolute;
   bottom: 0;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--shift)));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -136,13 +139,15 @@
   opacity: 0.55;
 }
 .ex-arrival span { background: #cfe2ff; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
-.ex-arrival i { margin-top: 2px; border: 5px solid transparent; border-top: 8px solid currentColor; border-bottom: 0; }
+/* The label may be shifted to stay on screen; its arrow stays on the arrival time. */
+.ex-arrival i, .ex-arrival::before { transform: translateX(calc(-1 * var(--shift))); }
+.ex-arrival i { margin-top: 2px; border: 5px solid transparent; border-top: 8px solid var(--accent); border-bottom: 0; }
 /* Labels moved to a higher row keep their arrow on the chart, joined by a thin line. */
 .ex-arrival { --row: 0; --shift: 0px; }
-.ex-arrival span { position: relative; left: var(--shift); z-index: 1; margin-bottom: calc(var(--row) * 16px); }
-.ex-arrival::before { content: ""; position: absolute; bottom: 10px; height: calc(var(--row) * 16px); border-left: 1px solid currentColor; }
+.ex-arrival span { position: relative; z-index: 1; margin-bottom: calc(var(--row) * 16px); }
+.ex-arrival::before { content: ""; position: absolute; bottom: 10px; height: calc(var(--row) * 16px); border-left: 1px solid var(--accent); }
 .ex-arrival.flash { opacity: 1; animation: ex-drop calc(0.7s / var(--ex-speed)) ease-out; }
-@keyframes ex-drop { from { transform: translate(-50%, -10px); } to { transform: translate(-50%, 0); } }
+@keyframes ex-drop { from { translate: 0 -10px; } to { translate: 0 0; } }
 
 .ex-track { position: relative; height: 48px; border: 2px dashed var(--border); border-radius: 6px; }
 .ex-bar { position: absolute; inset: 0; }
@@ -228,7 +233,7 @@
 .ex-controls .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 #ex-play { min-width: 110px; }
 #ex-progress { flex: 1 1 160px; min-height: auto; padding: 0; accent-color: var(--accent); }
-.ex-count { font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: right; }
+.ex-count { font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: end; }
 .ex-speed { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
 .ex-keys { flex-basis: 100%; font-size: 0.78rem; color: var(--muted); }
 
@@ -251,7 +256,7 @@ html:has(.explainer[open]) { overflow: hidden; }
   .explainer[open] { display: flex; flex-direction: column; }
   .explainer > * { flex: none; }
   .ex-head h2 { font-size: 1rem; }
-  .ex-head .icon-btn { width: 44px; height: 44px; margin-right: -8px; }
+  .ex-head .icon-btn { width: 44px; height: 44px; margin-inline-end: -8px; }
   /* The narration stays visible while the player scrolls to the row being filled in. */
   .ex-caption { position: sticky; top: 0; z-index: 3; margin: 4px 0 8px; padding: 8px 10px; min-height: 92px; font-size: 0.95rem; line-height: 1.4; }
   .ex-table tr, .ex-avg { scroll-margin: 130px 0; }

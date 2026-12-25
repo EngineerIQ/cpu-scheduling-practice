@@ -7,29 +7,24 @@
  * Caption mini-markup (rendered by the player): [P1] = process chip, {at|5} = coloured
  * highlight (at, bt, pr, ct, tat, wt), **text** = bold.
  */
-import { ALGORITHMS } from './scheduler.js';
+import { ALGORITHMS } from './scheduler.js?v=4';
+import { TEXTS, ltr } from './texts.js?v=4';
 
+// Label on the ready cards and highlight colour of the value each algorithm compares.
 const KEY = {
-  fcfs: { word: 'arrival time', short: 'AT', cls: 'at', best: 'it arrived first' },
-  sjf: { word: 'burst time', short: 'BT', cls: 'bt', best: 'it has the smallest burst time' },
-  srtf: { word: 'remaining time', short: 'left', cls: 'bt', best: 'it has the smallest remaining time' },
-  priority: { word: 'priority', short: 'Pr', cls: 'pr', best: 'it has the highest priority (smallest number)' },
-  ppriority: { word: 'priority', short: 'Pr', cls: 'pr', best: 'it has the highest priority (smallest number)' },
-};
-
-const TIPS = {
-  fcfs: 'FCFS only looks at arrival order. Burst time never changes the order.',
-  sjf: 'Decide only when the CPU becomes free, and only among processes that have already arrived.',
-  srtf: 'Decide again at every arrival. A process can be split, so CT is the end of its last block.',
-  priority: 'Smaller number = higher priority. Once a process starts, it runs to the end.',
-  ppriority: 'A strictly higher-priority arrival interrupts the running process. Equal priority does not.',
-  rr: 'Write the queue at every step. Each process gets at most q, then goes to the back.',
+  fcfs: { short: 'AT', cls: 'at' },
+  sjf: { short: 'BT', cls: 'bt' },
+  srtf: { short: null, cls: 'bt' }, // null = the word for "left"
+  priority: { short: 'Pr', cls: 'pr' },
+  ppriority: { short: 'Pr', cls: 'pr' },
 };
 
 const format = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
-const chips = (ids) => ids.map((id) => `[${id}]`).join(', ');
 
-export function buildFrames(algorithmKey, processes, solution, quantum) {
+export function buildFrames(algorithmKey, processes, solution, quantum, text = TEXTS.en) {
+  const say = text.explain;
+  const words = text.algorithms[algorithmKey];
+  const join = (items) => items.join(text.separator);
   const algo = ALGORITHMS[algorithmKey];
   const isRR = Boolean(algo.usesQuantum);
   const key = KEY[algorithmKey];
@@ -60,8 +55,8 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
 
   push({
     caption: [
-      { text: `**${algo.label}**` },
-      { text: algo.rule },
+      { text: `**${words.label}**` },
+      { text: words.rule },
     ],
   });
 
@@ -80,8 +75,8 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
         newBlock: true,
         ready: null,
         caption: [
-          { text: `**Time ${t}**` },
-          { text: `No process has arrived yet, so the CPU is **Idle** from ${t} to ${step.end}.` },
+          { text: say.time(t) },
+          { text: say.idle(t, step.end) },
         ],
       });
       continue;
@@ -90,7 +85,11 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     /* ---------- decision frame ---------- */
     const arrivalLine = arrivals.length
       ? {
-          text: `${arrivals.map((p) => `[${p.id}] (AT {at|${p.arrival}})`).join(', ')} ${arrivals.length === 1 ? 'has' : 'have'} arrived → ${isRR ? 'join the back of the queue' : 'added to the ready list'}.`,
+          text: say.arrived(
+            join(arrivals.map((p) => `[${p.id}] ${ltr(`(AT {at|${p.arrival}})`)}`)),
+            arrivals.length,
+            isRR,
+          ),
         }
       : null;
 
@@ -99,41 +98,41 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     if (isRR) {
       ready = {
         kind: 'queue',
-        title: `Ready queue at t = ${t} (front → back)`,
-        items: step.queue.map((id) => ({ id, value: view.remaining[id], label: 'left' })),
+        title: say.queueTitle(t),
+        items: step.queue.map((id) => ({ id, value: view.remaining[id], label: say.cardLeft })),
         picked: step.chosen,
         preempted: null,
       };
-      caption.push({ text: `**Time ${t}** — the CPU is free. Look at the queue.` });
+      caption.push({ text: say.freeQueue(t) });
       if (arrivalLine) caption.push(arrivalLine);
-      caption.push({ text: `Queue: ${step.queue.map((id) => `[${id}]`).join(' → ')}` });
-      caption.push({ text: `[${step.chosen}] is at the **front**, so it gets the CPU for at most q = ${quantum}.` });
+      caption.push({ text: say.queue(step.queue.map((id) => `[${id}]`).join(` ${text.arrow} `)) });
+      caption.push({ text: say.front(step.chosen, quantum) });
     } else {
       const decidingAgain = algo.preemptive && step.previous;
       ready = {
         kind: 'list',
-        title: `Ready list at t = ${t}, sorted by ${key.word}`,
-        items: step.ready.map((r) => ({ id: r.id, value: r.value, label: key.short })),
+        title: say.listTitle(t, words.word),
+        items: step.ready.map((r) => ({ id: r.id, value: r.value, label: key.short ?? say.cardLeft })),
         picked: step.chosen,
         preempted: decidingAgain && step.previous.id !== step.chosen ? step.previous.id : null,
       };
       caption.push({
         text: decidingAgain
-          ? `**Time ${t}** — a new process arrived, so we decide again (preemptive).`
-          : `**Time ${t}** — the CPU is free. Who runs next?`,
+          ? say.decideAgain(t)
+          : say.freeList(t),
       });
       if (arrivalLine) caption.push(arrivalLine);
       if (step.ready.length > 1) {
         caption.push({
-          text: `Compare ${key.word}: ${step.ready.map((r) => `[${r.id}] {${key.cls}|${r.value}}`).join(', ')}`,
+          text: say.compare(words.word, join(step.ready.map((r) => `[${r.id}] {${key.cls}|${r.value}}`))),
         });
       }
-      caption.push({ text: `Pick [${step.chosen}] — ${reasonFor(step, algorithmKey, key)}.` });
+      caption.push({ text: say.pick(step.chosen, pickReason(step, algorithmKey, text)) });
       if (decidingAgain) {
         caption.push(
           step.previous.id === step.chosen
-            ? { text: `[${step.chosen}] keeps the CPU — nobody is strictly better.` }
-            : { text: `[${step.previous.id}] is **preempted** with {bt|${step.previous.remaining} left} and goes back to waiting.` },
+            ? { text: say.keeps(step.chosen) }
+            : { text: say.preempted(step.previous.id, step.previous.remaining) },
         );
       }
     }
@@ -155,29 +154,29 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     if (isRR) {
       run.push({
         text: length < quantum
-          ? `[${step.chosen}] needs only ${length} (less than q = ${quantum}), so it runs ${t} → ${step.end}.`
-          : `[${step.chosen}] runs one quantum: ${t} → ${step.end}.`,
+          ? say.runsLess(step.chosen, length, quantum, t, step.end)
+          : say.runsQuantum(step.chosen, t, step.end),
       });
     } else if (!algo.preemptive) {
-      run.push({ text: `[${step.chosen}] runs ${t} → ${step.end} (${length} units) without interruption — non-preemptive.` });
+      run.push({ text: say.runsWhole(step.chosen, t, step.end, length) });
     } else {
       run.push({
         text: finished
-          ? `[${step.chosen}] runs ${t} → ${step.end}.`
-          : `[${step.chosen}] runs ${t} → ${step.end}. At ${step.end} a new process arrives, so we stop and decide again.`,
+          ? say.runs(step.chosen, t, step.end)
+          : say.runsUntilArrival(step.chosen, t, step.end),
       });
     }
     if (finished) {
-      run.push({ text: `[${step.chosen}] **finishes** at ${step.end} → {ct|CT = ${step.end}}.` });
+      run.push({ text: say.finishes(step.chosen, step.end) });
     } else if (isRR) {
       const during = processes.filter((p) => p.arrival > t && p.arrival <= step.end).map((p) => p.id);
       run.push({
         text: during.length
-          ? `[${step.chosen}] has {bt|${left} left}. New arrivals ${chips(during)} join first, then [${step.chosen}] goes to the **back of the queue**.`
-          : `[${step.chosen}] has {bt|${left} left} → goes to the **back of the queue**.`,
+          ? say.toBackAfter(step.chosen, left, join(during.map((id) => `[${id}]`)))
+          : say.toBack(step.chosen, left),
       });
     } else {
-      run.push({ text: `[${step.chosen}] still has {bt|${left} left}.` });
+      run.push({ text: say.stillLeft(step.chosen, left) });
     }
     push({ phase: 'run', time: step.end, newBlock: true, ready: { ...ready, ran: true }, caption: run });
   }
@@ -187,8 +186,8 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     phase: 'table',
     ready: null,
     caption: [
-      { text: '**The Gantt chart is complete.**' },
-      { text: 'Now fill the table: {ct|CT} = end of the process’s last block, {tat|TAT} = {ct|CT} − {at|AT}, {wt|WT} = {tat|TAT} − {bt|BT}.' },
+      { text: say.chartDone },
+      { text: say.fillTable },
     ],
   });
 
@@ -198,14 +197,14 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     push({
       focus: { id: p.id, fields: ['ct'] },
       ctMark: { pid: p.id, time: row.completion },
-      caption: [{ text: `[${p.id}]’s last block ends at ${row.completion} → {ct|CT = ${row.completion}}.` }],
+      caption: [{ text: say.lastBlock(p.id, row.completion) }],
     });
     view.table[p.id] = { ct: row.completion, tat: row.turnaround, wt: row.waiting };
     push({
       focus: { id: p.id, fields: ['tat', 'wt'] },
       caption: [
-        { text: `{tat|TAT} = {ct|CT} − {at|AT} = ${row.completion} − ${p.arrival} = {tat|${row.turnaround}}` },
-        { text: `{wt|WT} = {tat|TAT} − {bt|BT} = ${row.turnaround} − ${p.burst} = {wt|${row.waiting}}` },
+        { text: ltr(`{tat|TAT} = {ct|CT} − {at|AT} = ${row.completion} − ${p.arrival} = {tat|${row.turnaround}}`) },
+        { text: ltr(`{wt|WT} = {tat|TAT} − {bt|BT} = ${row.turnaround} − ${p.burst} = {wt|${row.waiting}}`) },
       ],
     });
   }
@@ -217,28 +216,31 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     focus: null,
     ctMark: null,
     averages: { tat: true, wt: false },
-    caption: [{ text: `Average {tat|TAT} = (${listOf('turnaround')}) / ${n} = ${sumOf('turnaround')} / ${n} = **${format(solution.averages.turnaround)}**` }],
+    caption: [{ text: say.averageOf('{tat|TAT}', `(${listOf('turnaround')}) / ${n} = ${sumOf('turnaround')} / ${n} = **${format(solution.averages.turnaround)}**`) }],
   });
   push({
     averages: { tat: true, wt: true },
-    caption: [{ text: `Average {wt|WT} = (${listOf('waiting')}) / ${n} = ${sumOf('waiting')} / ${n} = **${format(solution.averages.waiting)}**` }],
+    caption: [{ text: say.averageOf('{wt|WT}', `(${listOf('waiting')}) / ${n} = ${sumOf('waiting')} / ${n} = **${format(solution.averages.waiting)}**`) }],
   });
   push({
     phase: 'done',
     caption: [
-      { text: '**Done!** Now try it yourself: close this and build the chart.' },
-      { text: TIPS[algorithmKey] },
+      { text: say.done },
+      { text: words.tip },
     ],
   });
 
   return frames;
 }
 
-function reasonFor(step, algorithmKey, key) {
+/** Why this process was picked from the sorted ready list. */
+export function pickReason(step, algorithmKey, text) {
+  const { reasons } = text;
+  const { word, best } = text.algorithms[algorithmKey];
   const [first, second] = step.ready;
-  if (!second) return 'it is the only process ready';
-  if (first.value !== second.value) return key.best;
-  if (algorithmKey === 'fcfs') return 'same arrival time, so the lower process number goes first';
-  if (first.arrival !== second.arrival) return `tie on ${key.word} (${first.value}), so the one that {at|arrived first} wins`;
-  return `tie on ${key.word} and arrival time, so the lower process number goes first`;
+  if (!second) return reasons.onlyOne;
+  if (first.value !== second.value) return best;
+  if (algorithmKey === 'fcfs') return reasons.sameArrival;
+  if (first.arrival !== second.arrival) return reasons.tieByArrival(word, first.value);
+  return reasons.tieByNumber(word);
 }

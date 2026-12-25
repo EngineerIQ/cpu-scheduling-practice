@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { solve, generateProcesses, validateField } from '../public/js/scheduler.js';
 import { checkGantt, parseNumber, isAnswerCorrect } from '../public/js/checker.js';
 import { buildFrames } from '../public/js/explainer.js';
+import { TEXTS } from '../public/js/texts.js';
 
 const make = (rows) =>
   rows.map(([arrival, burst, priority = 0], index) => ({ id: `P${index + 1}`, index, arrival, burst, priority }));
@@ -183,4 +184,34 @@ test('explain frames narrate a preemption in SRTF', () => {
   assert.equal(decideAt2.ready.picked, 'P2');
   assert.equal(decideAt2.ready.preempted, 'P1');
   assert.ok(decideAt2.caption.some((c) => c.text.includes('preempted')));
+});
+
+test('English and Arabic have the same texts', () => {
+  const shape = (value) =>
+    value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, shape(value[key])]))
+      : `${typeof value}/${value.length > 0}/${typeof value === 'function' ? value.length : ''}`;
+  assert.deepEqual(shape(TEXTS.ar), shape(TEXTS.en));
+});
+
+test('Arabic explain frames are complete and match the English ones', () => {
+  for (const algorithm of ['fcfs', 'sjf', 'srtf', 'priority', 'ppriority', 'rr']) {
+    for (let i = 0; i < 50; i++) {
+      const processes = generateProcesses(3 + (i % 5), Math.random, { allArriveAtZero: algorithm === 'rr' });
+      const s = solve(algorithm, processes, 2);
+      const en = buildFrames(algorithm, processes, s, 2);
+      const ar = buildFrames(algorithm, processes, s, 2, TEXTS.ar);
+      assert.equal(ar.length, en.length);
+      for (const [f, frame] of ar.entries()) {
+        assert.equal(frame.caption.length, en[f].caption.length);
+        assert.deepEqual(frame.blocks, en[f].blocks);
+        for (const { text } of frame.caption) {
+          assert.ok(!/undefined|NaN|\p{Extended_Pictographic}/u.test(text), text);
+          // Only names and symbols may stay in Latin letters.
+          const latin = text.replace(/\{\w+\|/g, '').match(/[A-Za-z]{2,}/g) ?? [];
+          assert.deepEqual(latin.filter((w) => !['AT', 'BT', 'CT', 'TAT', 'WT', 'FCFS', 'SJF', 'SRTF', 'Round', 'Robin', 'RR'].includes(w)), [], text);
+        }
+      }
+    }
+  }
 });

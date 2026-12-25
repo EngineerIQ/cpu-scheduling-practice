@@ -1,68 +1,154 @@
+<div align="center">
+
+<img src="public/logo.svg" alt="CPU Scheduling Practice logo" width="120">
+
 # CPU Scheduling Practice
+### Operating Systems · Scheduling Problems with Checked Answers
 
-**Open it online: https://engineeriq.github.io/cpu-scheduling-practice/**
+A free website for students: get a problem, build the Gantt chart, fill in the table, and see every step explained.
 
-A small website for practising CPU scheduling problems. Generate a random problem, build the Gantt chart, fill in the completion / turnaround / waiting times, and check your answers. You can also open a step-by-step solution.
+**[Open the website](https://engineeriq.github.io/cpu-scheduling-practice/)** · English · Arabic
 
-Algorithms covered:
+![HTML](https://img.shields.io/badge/HTML-5-E34F26?logo=html5&logoColor=white)
+![CSS](https://img.shields.io/badge/CSS-3-1572B6)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES%20modules-F7DF1E?logo=javascript&logoColor=black)
+![Dependencies](https://img.shields.io/badge/dependencies-none-2f5bea)
+[![Tests and deploy](https://github.com/EngineerIQ/cpu-scheduling-practice/actions/workflows/pages.yml/badge.svg)](https://github.com/EngineerIQ/cpu-scheduling-practice/actions/workflows/pages.yml)
 
-- FCFS (First Come, First Served)
-- SJF — non-preemptive
-- SJF — preemptive (SRTF)
-- Priority — non-preemptive and preemptive
-- Round Robin
+</div>
 
-## Run it on your own computer (optional)
+---
 
-[Node.js](https://nodejs.org/) 18 or newer. Nothing else needs to be installed (no `npm install`).
+## Overview
 
-### Start it
+| | |
+|---|---|
+| **For** | Students preparing for an Operating Systems exam |
+| **Languages** | English and Arabic (right-to-left) |
+| **Themes** | Light and dark |
+| **Devices** | Phone, tablet and computer |
+| **Privacy** | No accounts, no ads, no tracking. Answers stay in your browser |
 
-**Windows:** double-click `start.bat`. It starts the server and opens the site in your browser.
+---
 
-**Any system:** open a terminal in this folder and run:
+## Architecture
 
-```
-npm start
-```
+| Part | What it does | Technology |
+|---|---|---|
+| **Page** | Shows the problem, the Gantt chart builder, the answer table and the solution | HTML · JavaScript modules |
+| **Solver** | Solves all six problems and records every decision | JavaScript, no page code |
+| **Checker** | Compares the student's chart and table with the solution | JavaScript, no page code |
+| **Explainer** | Turns the solution into steps and plays them | JavaScript · CSS animations |
+| **Languages** | One file holds the English and Arabic texts, and tests keep them matching | CSS logical properties for right-to-left |
+| **Hosting** | Tests run first, then the site is published | GitHub Actions → GitHub Pages |
 
-Then open **http://localhost:3000** in your browser. Press `Ctrl+C` in the terminal to stop the server.
+---
 
-To use a different port:
+## Tech Stack
 
-```
-PORT=4000 npm start          # macOS / Linux
-$env:PORT=4000; npm start    # Windows PowerShell
-```
+- **Website:** plain HTML, CSS and JavaScript. No framework and no build step.
+- **Themes and languages:** light and dark, English and Arabic, remembered in the browser.
+- **Tests:** the Node.js built-in test runner, on every update.
+- **Dependencies:** none.
 
-## How to use it
+---
 
-1. Choose an algorithm and the number of processes, then click **New example**. You can also type your own numbers into the problem table.
-2. Build your Gantt chart one block at a time: choose a process (or **Idle**) and type the time it ends. Press `Enter` to add the next block.
+## Algorithms
+
+| Algorithm | Type | Who runs next |
+|---|---|---|
+| **FCFS** | Non-preemptive | The process that arrived first |
+| **SJF** | Non-preemptive | The smallest burst time |
+| **SJF (SRTF)** | Preemptive | The smallest remaining time |
+| **Priority** | Non-preemptive | The smallest priority number |
+| **Priority** | Preemptive | The smallest priority number, checked at every arrival |
+| **Round Robin** | Time quantum | The front of the queue, for at most one quantum |
+
+---
+
+## How to Use It
+
+1. Choose an algorithm and the number of processes, then press **New example**. You can also type the numbers of a problem from your lecture.
+2. Build the Gantt chart one block at a time: choose a process (or **Idle**) and type the time it ends.
 3. Fill in the table. Averages can be decimals (`6.4`, `6.33`) or fractions (`32/5`).
-4. Click **Check my answers** to see what is right (✓) and wrong (✗), or **Show solution** for the full answer with an explanation of every step.
+4. Press **Check my answers**, or **Show solution** for the full answer.
 
-### Explain step by step
+**Explain step by step** plays the current problem like a video: the ready list or queue, the Gantt chart growing block by block, then the table and the averages. You can pause, go back, jump to any step and change the speed.
 
-Click **Explain step by step** to watch the current example solved like a video, using exactly the numbers in the problem table. Each step shows:
+---
 
-- a short explanation of what happens and why,
-- the ready list (or the Round Robin queue, front → back) with the chosen process marked,
-- the Gantt chart growing block by block, with a time cursor and arrival markers,
-- a live table of remaining time and status, then CT, TAT and WT filled in one process at a time, and the averages.
+## Rules Used
 
-Controls: Play/Pause, Back/Next, a progress slider, and speed (0.5×–2×). Keys: `Space` play/pause, `←` `→` step, `Esc` close.
+| Case | Rule |
+|---|---|
+| **Ties** | The earlier arrival wins, then the lower process number |
+| **Priority** | A smaller number means a higher priority |
+| **Preemption** | A new process takes the CPU only if it is strictly better than the running one |
+| **Round Robin** | Every process arrives at time 0, and the queue starts in order P1, P2, P3, … |
 
-## Rules used
+If your lecturer uses different rules, follow your lecturer.
 
-- **Ties:** the earlier arrival wins, then the lower process number.
-- **Priority:** a smaller number means higher priority.
-- **Preemptive algorithms:** a new process takes the CPU only if it is strictly better than the running one.
-- **Round Robin:** questions give burst times only — every process arrives at time 0 and the queue starts in order P1, P2, P3, …
+---
 
-## Running the tests
+## Project Structure
 
 ```
+.
+├── public/                    # the website, published as it is
+│   ├── index.html             # page and its fixed text in both languages
+│   ├── logo.svg
+│   ├── css/
+│   │   ├── styles.css         # page, themes, phone layout
+│   │   └── explain.css        # step-by-step window
+│   └── js/
+│       ├── scheduler.js       # the algorithms
+│       ├── checker.js         # compares answers with the solution
+│       ├── explainer.js       # turns a solution into explained steps
+│       ├── explain-player.js  # plays those steps
+│       ├── texts.js           # English and Arabic texts
+│       ├── preferences.js     # theme and language
+│       └── app.js             # the page itself
+├── tests/                     # automatic tests
+├── server.js                  # small local server
+└── .github/workflows/         # tests, then publishes to GitHub Pages
+```
+
+---
+
+## Getting Started
+
+> Requirements: **Node.js 18+**. Nothing else to install.
+
+```bash
+# 1) Run the website (http://localhost:3000)
+npm start
+
+# 2) Check before committing
 npm test
 ```
 
+On Windows you can also double-click `start.bat`.
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm start` | Runs the website on your computer |
+| `npm test` | Runs the tests: algorithms, answer checking, explanations and translations |
+
+---
+
+## Privacy and Security
+
+- No accounts, no ads and no visitor tracking.
+- Answers are never sent anywhere. Only the theme and language choices are saved, in the visitor's own browser.
+- Typed values are never treated as page code.
+- The site is hosted on GitHub Pages, so GitHub may record technical data such as IP addresses.
+
+---
+
+<div align="center">
+
+**Made by [EngineerIQ](https://github.com/EngineerIQ)**
+
+</div>
