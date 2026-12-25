@@ -107,6 +107,34 @@ function buildTimeline() {
   );
 }
 
+// How far (px) a label may stick out past the timeline: the smallest side margin of .ex-timeline.
+const EDGE = 10;
+
+/** Keeps labels inside the player and puts ones that would overlap on separate rows; returns the number of rows. */
+function spreadLabels(markers, labelOf) {
+  const rowEnds = [];
+  for (const marker of [...markers].sort((a, b) => a.offsetLeft - b.offsetLeft)) {
+    const half = labelOf(marker).offsetWidth / 2;
+    const width = marker.parentElement.clientWidth;
+    const center = Math.max(half - EDGE, Math.min(marker.offsetLeft, width + EDGE - half));
+    let row = rowEnds.findIndex((end) => end + 2 <= center - half);
+    if (row === -1) row = rowEnds.length;
+    rowEnds[row] = center + half;
+    marker.style.setProperty('--shift', `${center - marker.offsetLeft}px`);
+    marker.style.setProperty('--row', String(row));
+  }
+  return Math.max(1, rowEnds.length);
+}
+
+/** Everything in the timeline that depends on its width in pixels. */
+function fitTimeline() {
+  const arrivals = $('ex-arrivals');
+  arrivals.style.setProperty('--rows', String(spreadLabels(arrivals.children, (m) => m.firstElementChild)));
+  const ticks = $('ex-ticks');
+  ticks.style.setProperty('--rows', String(spreadLabels(ticks.children, (m) => m)));
+  for (const block of $('ex-bar').children) block.classList.toggle('narrow', block.offsetWidth < 24);
+}
+
 function renderTimeline(frame, animate) {
   for (const marker of $('ex-arrivals').children) {
     const ids = marker.dataset.ids.split(' ');
@@ -131,20 +159,23 @@ function renderTimeline(frame, animate) {
   const cursor = $('ex-cursor');
   cursor.hidden = frame.phase === 'table' || frame.phase === 'done';
   cursor.style.left = pct(frame.time);
+  cursor.classList.toggle('flip', frame.time > player.total * 0.75);
   $('ex-cursor-label').textContent = `t = ${frame.time}`;
+  fitTimeline();
 }
 
+// [text, text on phones, label for screen readers]
 const STATUS = {
-  'not-arrived': ['—', 'not arrived yet'],
-  waiting: ['waiting', 'waiting'],
-  running: ['▶ running', 'running'],
-  done: ['✓ done', 'done'],
+  'not-arrived': ['—', '—', 'not arrived yet'],
+  waiting: ['waiting', 'wait', 'waiting'],
+  running: ['▶ running', 'run', 'running'],
+  done: ['✓ done', 'done', 'done'],
 };
 
 function renderTable(frame, previous) {
   const cols = player.columns;
   const head = el('tr', {}, [
-    el('th', { text: 'Process' }),
+    el('th', { 'aria-label': 'Process' }, [el('span', { class: 'long', text: 'Process' }), el('span', { class: 'short', text: 'P' })]),
     ...cols.map((c) => el('th', { class: `h-${c === 'arrival' ? 'at' : c === 'burst' ? 'bt' : 'pr'}`, text: { arrival: 'AT', burst: 'BT', priority: 'Pr' }[c] })),
     el('th', { class: 'h-bt', text: 'Left' }),
     el('th', { text: 'Status' }),
@@ -156,13 +187,16 @@ function renderTable(frame, previous) {
     const filled = frame.table[p.id] ?? {};
     const focus = frame.focus?.id === p.id ? frame.focus.fields : [];
     const changed = previous && previous.remaining[p.id] !== frame.remaining[p.id];
-    const [statusText, statusLabel] = STATUS[frame.status[p.id]];
+    const [statusText, statusShort, statusLabel] = STATUS[frame.status[p.id]];
     const cell = (field) => el('td', { class: focus.includes(field) ? `focus ${field}` : '', text: filled[field] === undefined ? '' : String(filled[field]) });
     return el('tr', { class: frame.focus?.id === p.id ? 'focus-row' : '' }, [
       el('th', {}, [chip(p.id)]),
       ...cols.map((c) => el('td', { text: String(p[c]) })),
       el('td', { class: changed ? 'changed' : '', text: String(frame.remaining[p.id]) }),
-      el('td', { class: `status ${frame.status[p.id]}`, 'aria-label': statusLabel, text: statusText }),
+      el('td', { class: `status ${frame.status[p.id]}`, 'aria-label': statusLabel }, [
+        el('span', { class: 'long', text: statusText }),
+        el('span', { class: 'short', text: statusShort }),
+      ]),
       cell('ct'),
       cell('tat'),
       cell('wt'),
@@ -183,6 +217,13 @@ function renderAverages(frame) {
   $('ex-avg').replaceChildren(...parts);
 }
 
+/** Scrolls the player, when it doesn't fit the screen, to what the narration is talking about. */
+function followFocus(frame) {
+  const target = frame.averages.tat || frame.averages.wt ? $('ex-avg') : $('ex-table').querySelector('.focus-row');
+  if (target) target.scrollIntoView({ block: 'nearest' });
+  else if (player.index === 0) $('explainer').scrollTop = 0;
+}
+
 function render(animate) {
   const frame = player.frames[player.index];
   const previous = animate ? player.frames[player.index - 1] : null;
@@ -191,6 +232,7 @@ function render(animate) {
   renderTimeline(frame, animate);
   renderTable(frame, previous);
   renderAverages(frame);
+  followFocus(frame);
 
   const last = player.frames.length - 1;
   $('ex-progress').value = String(player.index);
@@ -263,6 +305,7 @@ function wireControls() {
     dialog.style.setProperty('--ex-speed', e.target.value);
     schedule();
   });
+  window.addEventListener('resize', () => { if (dialog.open) fitTimeline(); });
   $('ex-close').addEventListener('click', () => dialog.close());
   // The close event is queued, so it can arrive after the dialog was already reopened.
   dialog.addEventListener('close', () => { if (!dialog.open) pause(); });

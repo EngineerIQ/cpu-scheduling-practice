@@ -122,7 +122,7 @@
 
 /* ---------- Gantt timeline ---------- */
 .ex-timeline { margin: 6px 16px 4px; }
-.ex-arrivals { position: relative; height: 30px; }
+.ex-arrivals { --rows: 1; position: relative; height: calc(30px + (var(--rows) - 1) * 16px); }
 .ex-arrival {
   position: absolute;
   bottom: 0;
@@ -138,6 +138,10 @@
 }
 .ex-arrival span { background: #cfe2ff; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
 .ex-arrival i { font-style: normal; }
+/* Labels moved to a higher row keep their arrow on the chart, joined by a thin line. */
+.ex-arrival { --row: 0; --shift: 0px; }
+.ex-arrival span { position: relative; left: var(--shift); z-index: 1; margin-bottom: calc(var(--row) * 16px); }
+.ex-arrival::before { content: ""; position: absolute; bottom: 10px; height: calc(var(--row) * 16px); border-left: 1px solid currentColor; }
 .ex-arrival.flash { opacity: 1; animation: ex-drop calc(0.7s / var(--ex-speed)) ease-out; }
 @keyframes ex-drop { from { transform: translate(-50%, -10px); } to { transform: translate(-50%, 0); } }
 
@@ -156,6 +160,8 @@
   font-size: 0.9rem;
   transform-origin: left center;
 }
+.ex-block.narrow { border-width: 1px; font-size: 0.66rem; line-height: 1; }
+.ex-block.narrow span { writing-mode: vertical-rl; }
 .ex-block.idle { background: repeating-linear-gradient(135deg, var(--idle) 0 6px, transparent 6px 12px); color: var(--muted); }
 .ex-block.grow { animation: ex-grow calc(0.9s / var(--ex-speed)) ease-out both; }
 .ex-block.focus { outline: 3px solid var(--ok); outline-offset: 1px; z-index: 1; }
@@ -184,8 +190,9 @@
   font-weight: 800;
   white-space: nowrap;
 }
-.ex-ticks { position: relative; height: 22px; }
-.ex-tick { position: absolute; top: 3px; transform: translateX(-50%); font-weight: 700; font-size: 0.85rem; }
+.ex-cursor.flip span { left: auto; right: 6px; }
+.ex-ticks { --rows: 1; position: relative; height: calc(22px + (var(--rows) - 1) * 17px); }
+.ex-tick { --row: 0; position: absolute; top: calc(3px + var(--row) * 17px); transform: translateX(-50%); font-weight: 700; font-size: 0.85rem; }
 .ex-tick.ct { color: #0f6a33; background: #c9f2d6; padding: 0 4px; border-radius: 4px; }
 
 /* ---------- live table ---------- */
@@ -225,6 +232,55 @@
 .ex-count { font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: right; }
 .ex-speed { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
 .ex-keys { flex-basis: 100%; font-size: 0.78rem; color: var(--muted); }
+
+/* ---------- phones: the player fills the screen, with the controls in two slim rows ---------- */
+html:has(.explainer[open]) { overflow: hidden; }
+
+@media (max-width: 600px), (max-height: 500px) {
+  .explainer {
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 8px 12px 0;
+    border: 0;
+    border-radius: 0;
+    overscroll-behavior: contain;
+  }
+  .explainer[open] { display: flex; flex-direction: column; }
+  .explainer > * { flex: none; }
+  .ex-head h2 { font-size: 1rem; }
+  .ex-head .icon-btn { width: 44px; height: 44px; margin-right: -8px; }
+  /* The narration stays visible while the player scrolls to the row being filled in. */
+  .ex-caption { position: sticky; top: 0; z-index: 3; margin: 4px 0 8px; padding: 8px 10px; min-height: 92px; font-size: 0.95rem; line-height: 1.4; }
+  .ex-table tr, .ex-avg { scroll-margin: 130px 0; }
+  .ex-ready:has(.ex-ready-empty:empty) { min-height: 0; }
+  .ex-ready-empty:empty { display: none; }
+  .ex-ready-title { margin-bottom: 10px; }
+  .ex-cards { gap: 26px 5px; }
+  .ex-card { min-width: 58px; padding: 7px 5px 4px; }
+  .ex-card-value { font-size: 0.75rem; }
+  .ex-sep { font-size: 1rem; }
+  .ex-timeline { margin: 4px 10px; }
+  .ex-table td, .ex-table th { padding: 4px 3px; font-size: 0.88rem; }
+  .ex-table td.status { font-size: 0.75rem; }
+  .ex-avg { font-size: 0.95rem; gap: 6px; padding-bottom: 8px; }
+
+  .ex-controls {
+    bottom: 0;
+    margin: auto -12px 0;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .ex-controls .btn { min-height: 46px; min-width: 46px; padding: 6px; }
+  #ex-progress { order: -2; flex: 1 1 calc(100% - 110px); min-height: 28px; }
+  .ex-count { order: -1; }
+  #ex-play { flex: 1 1 90px; min-width: 0; }
+  .ex-speed select { min-height: 46px; width: 74px; padding: 4px; }
+  .ex-keys { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .explainer * { animation: none !important; transition: none !important; }

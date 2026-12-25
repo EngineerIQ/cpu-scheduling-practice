@@ -7,6 +7,8 @@ const $ = (id) => document.getElementById(id);
 const COLUMN_LABELS = { arrival: 'Arrival', burst: 'Burst', priority: 'Priority' };
 const ANSWER_FIELDS = ['completion', 'turnaround', 'waiting'];
 const ANSWER_LABELS = { completion: 'Completion', turnaround: 'Turnaround', waiting: 'Waiting' };
+// Shown instead of the full names on phones, so the whole table fits without sideways scrolling.
+const SHORT_LABELS = { arrival: 'AT', burst: 'BT', priority: 'Pr', completion: 'CT', turnaround: 'TAT', waiting: 'WT' };
 
 const state = {
   algorithm: 'fcfs',
@@ -43,6 +45,14 @@ const columns = () => [
 const processIndex = (pid) => state.processes.findIndex((p) => p.id === pid);
 const format = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 const swatch = (index) => el('span', { class: `swatch c${index}`, 'aria-hidden': 'true' });
+
+const columnHead = (field, className = '') => {
+  const label = COLUMN_LABELS[field] ?? ANSWER_LABELS[field];
+  return el('th', { scope: 'col', class: className, 'aria-label': label }, [
+    el('span', { class: 'long', text: label }),
+    el('span', { class: 'short', text: SHORT_LABELS[field] }),
+  ]);
+};
 
 /* ---------- problem setup ---------- */
 
@@ -332,8 +342,8 @@ function renderAnswerTable() {
   const cols = columns();
   const head = el('tr', {}, [
     el('th', { scope: 'col', text: 'Process' }),
-    ...cols.map((c) => el('th', { scope: 'col', class: 'given', text: COLUMN_LABELS[c] })),
-    ...ANSWER_FIELDS.map((f) => el('th', { scope: 'col', text: ANSWER_LABELS[f] })),
+    ...cols.map((c) => columnHead(c, 'given')),
+    ...ANSWER_FIELDS.map((f) => columnHead(f)),
   ]);
   const rows = state.processes.map((p) =>
     el('tr', {}, [
@@ -465,8 +475,8 @@ function renderSolution() {
   const withWork = (value, work) => [String(value), el('span', { class: 'work', text: work })];
   const head = el('tr', {}, [
     el('th', { scope: 'col', text: 'Process' }),
-    ...cols.map((c) => el('th', { scope: 'col', class: 'given', text: COLUMN_LABELS[c] })),
-    ...ANSWER_FIELDS.map((f) => el('th', { scope: 'col', text: ANSWER_LABELS[f] })),
+    ...cols.map((c) => columnHead(c, 'given')),
+    ...ANSWER_FIELDS.map((f) => columnHead(f)),
   ]);
   const rows = state.processes.map((p, i) => {
     const r = s.rows[i];

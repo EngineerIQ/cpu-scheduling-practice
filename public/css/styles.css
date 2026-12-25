@@ -303,10 +303,55 @@ input[aria-invalid="true"] { border-color: var(--bad); background: var(--bad-bg)
   color: var(--accent);
 }
 
+/* Text with a shorter version for phones */
+.short { display: none; }
+
+/* ---------- phones ---------- */
+
 @media (max-width: 600px) {
+  .long { display: none; }
+  .short { display: inline; }
+  .keyboard-only { display: none; }
+
+  .wrap { padding: 0 10px; }
+  .site-header { padding: 18px 0 4px; }
+  .site-header h1 { font-size: 1.45rem; }
+  .card { padding: 14px 12px; margin: 12px 0; }
+
+  /* 16px or more: iPhones zoom the page when a smaller field gets focus. */
+  select, input { font-size: 16px; min-height: 44px; }
+  .btn { min-height: 46px; }
+
+  .controls { gap: 12px; }
   .control-buttons { margin-left: 0; width: 100%; }
   .control-buttons .btn { flex: 1 1 auto; }
-  .field { flex: 1 1 140px; }
-  .field select { min-width: 0; width: 100%; }
-  .block-from { min-width: 0; }
+  .field { flex: 1 1 120px; }
+  .field:first-child { flex-basis: 100%; }
+  .field select, .field input { min-width: 0; width: 100%; }
+
+  .grid th, .grid td { padding: 5px 4px; }
+  .grid input { width: 100%; min-width: 46px; padding: 4px 2px; }
+  #process-table { min-width: 100%; }
+  .swatch { margin-right: 4px; }
+  .grid td.ok, .grid td.bad { position: relative; }
+  .grid td.ok::after, .grid td.bad::after { position: absolute; top: 3px; right: 6px; margin: 0; font-size: 0.75rem; }
+  .work { font-size: 0.72rem; }
+
+  .gantt { padding: 4px 10px 0; }
+  .gantt-block { min-width: 34px; font-size: 0.9rem; }
+
+  .blocks { grid-template-columns: minmax(0, 1fr); }
+  .block-row { flex-wrap: nowrap; gap: 6px; padding: 6px; }
+  .block-num, .block-to { display: none; }
+  .block-from { flex: none; min-width: 54px; }
+  .block-row select { flex: 1 1 0; min-width: 0; }
+  .block-row input { flex: 0 1 72px; min-width: 0; }
+  .block-row .mark:empty { display: none; }
+  .block-row .icon-btn { flex: none; width: 40px; height: 44px; margin-left: 0; }
+  #add-block { width: 100%; }
+
+  .actions .btn { flex: 1 1 40%; padding: 8px 10px; }
+  .actions .btn.primary { flex-basis: 100%; }
+
+  .steps li { flex-direction: column; gap: 0; padding: 6px 0; border-top: 1px solid var(--border); }
 }
