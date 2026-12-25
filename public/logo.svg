@@ -1,14 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CPU chip with a Gantt chart inside">
-  <g fill="#8fb0ff">
-    <rect x="17" y="2" width="6" height="60" rx="3"/>
-    <rect x="29" y="2" width="6" height="60" rx="3"/>
-    <rect x="41" y="2" width="6" height="60" rx="3"/>
-    <rect x="2" y="17" width="60" height="6" rx="3"/>
-    <rect x="2" y="29" width="60" height="6" rx="3"/>
-    <rect x="2" y="41" width="60" height="6" rx="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" role="img" aria-label="OS">
+  <rect width="1200" height="1200" rx="220" fill="#f5f5f5"/>
+  <g transform="translate(96 348.5)" fill="#404040">
+    <path d="M245 40H380C470 40 545 95 571 165C581 190 595 199 615 199H830C912 199 967 258 967 331C967 404 912 463 830 463H518C545 446 568 420 585 388H830C872 388 900 365 900 331C900 297 872 272 830 272H610C560 272 515 240 498 192C480 145 435 115 380 115H245C165 115 110 175 110 245C110 325 165 388 245 388H380C450 388 502 340 508 279C527 295 548 306 575 311C555 400 475 463 380 463H245C125 463 41 370 41 250C41 130 125 40 245 40Z"/>
+    <path d="M942 40H615C590 40 568 47 548 60C568 78 585 99 596 122C602 117 609 115 617 115H942Z"/>
   </g>
-  <rect x="8" y="8" width="48" height="48" rx="10" fill="#2f5bea"/>
-  <rect x="15" y="17" width="17" height="8" rx="2.5" fill="#ffffff"/>
-  <rect x="24" y="28" width="17" height="8" rx="2.5" fill="#ffc78a"/>
-  <rect x="33" y="39" width="16" height="8" rx="2.5" fill="#9fe0b0"/>
 </svg>

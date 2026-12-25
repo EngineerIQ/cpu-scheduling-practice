@@ -2,7 +2,7 @@
  * Theme (light/dark) and language (en/ar), stored as attributes on <html>.
  * The small script in index.html sets both before the page is drawn; this file handles changes.
  */
-import { TEXTS } from './texts.js?v=5';
+import { TEXTS } from './texts.js?v=6';
 
 const root = document.documentElement;
 

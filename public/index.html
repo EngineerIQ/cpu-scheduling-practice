@@ -22,12 +22,12 @@
       root.dir = root.lang === 'ar' ? 'rtl' : 'ltr';
     })();
   </script>
-  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=6">
   <!-- Raise every ?v= here and in js/ together when a file changes, so browsers do not mix old and new ones. -->
-  <link rel="stylesheet" href="css/styles.css?v=5">
-  <link rel="stylesheet" href="css/explain.css?v=5">
-  <script type="module" src="js/app.js?v=5"></script>
-  <script type="module" src="js/grid-glow.js?v=5"></script>
+  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/explain.css?v=6">
+  <script type="module" src="js/app.js?v=6"></script>
+  <script type="module" src="js/grid-glow.js?v=6"></script>
 </head>
 <body>
   <header class="site-header">
@@ -42,7 +42,12 @@
           <button type="button" data-set-lang="ar" lang="ar">العربية</button>
         </div>
       </div>
-      <h1><img src="logo.svg" alt="" width="44" height="44"><span lang="en">CPU Scheduling Practice</span><span lang="ar">تدريب على جدولة المعالج</span></h1>
+      <h1>
+        <svg class="logo" viewBox="41 40 926 423" aria-hidden="true">
+          <path d="M245 40H380C470 40 545 95 571 165C581 190 595 199 615 199H830C912 199 967 258 967 331C967 404 912 463 830 463H518C545 446 568 420 585 388H830C872 388 900 365 900 331C900 297 872 272 830 272H610C560 272 515 240 498 192C480 145 435 115 380 115H245C165 115 110 175 110 245C110 325 165 388 245 388H380C450 388 502 340 508 279C527 295 548 306 575 311C555 400 475 463 380 463H245C125 463 41 370 41 250C41 130 125 40 245 40Z"/>
+          <path d="M942 40H615C590 40 568 47 548 60C568 78 585 99 596 122C602 117 609 115 617 115H942Z"/>
+        </svg>
+        <span lang="en">CPU Scheduling Practice</span><span lang="ar">تدريب على جدولة المعالج</span></h1>
       <p><span lang="en">Generate a problem, build the Gantt chart, fill in the table, then check your answers.</span><span lang="ar">أنشئ مسألة، وارسم مخطط جانت، واملأ الجدول، ثم تحقق من إجاباتك.</span></p>
     </div>
   </header>
