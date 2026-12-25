@@ -44,10 +44,10 @@ $env:PORT=4000; npm start    # Windows PowerShell
 
 ### Explain step by step
 
-Click **▶ Explain step by step** to watch the current example solved like a video, using exactly the numbers in the problem table. Each step shows:
+Click **Explain step by step** to watch the current example solved like a video, using exactly the numbers in the problem table. Each step shows:
 
-- a narration with symbols (▼ arrives · ➜ picked · ▶ runs · ⏸ preempted · ↩ back of the queue · ✓ finishes),
-- the ready list (or the Round Robin queue, front → back) with an arrow on the chosen process,
+- a short explanation of what happens and why,
+- the ready list (or the Round Robin queue, front → back) with the chosen process marked,
 - the Gantt chart growing block by block, with a time cursor and arrival markers,
 - a live table of remaining time and status, then CT, TAT and WT filled in one process at a time, and the averages.
 

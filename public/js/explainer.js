@@ -60,9 +60,8 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
 
   push({
     caption: [
-      { icon: '📘', text: `**${algo.label}**` },
-      { icon: '📏', text: algo.rule },
-      { icon: '🔣', text: 'Symbols: ▼ arrives · ➜ picked · ▶ runs · ⏸ preempted · ↩ back of the queue · ✓ finishes' },
+      { text: `**${algo.label}**` },
+      { text: algo.rule },
     ],
   });
 
@@ -81,8 +80,8 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
         newBlock: true,
         ready: null,
         caption: [
-          { icon: '⏱', text: `**Time ${t}**` },
-          { icon: '💤', text: `No process has arrived yet, so the CPU is **Idle** from ${t} to ${step.end}.` },
+          { text: `**Time ${t}**` },
+          { text: `No process has arrived yet, so the CPU is **Idle** from ${t} to ${step.end}.` },
         ],
       });
       continue;
@@ -91,7 +90,6 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     /* ---------- decision frame ---------- */
     const arrivalLine = arrivals.length
       ? {
-          icon: '▼',
           text: `${arrivals.map((p) => `[${p.id}] (AT {at|${p.arrival}})`).join(', ')} ${arrivals.length === 1 ? 'has' : 'have'} arrived → ${isRR ? 'join the back of the queue' : 'added to the ready list'}.`,
         }
       : null;
@@ -106,10 +104,10 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
         picked: step.chosen,
         preempted: null,
       };
-      caption.push({ icon: '⏱', text: `**Time ${t}** — the CPU is free. Look at the queue.` });
+      caption.push({ text: `**Time ${t}** — the CPU is free. Look at the queue.` });
       if (arrivalLine) caption.push(arrivalLine);
-      caption.push({ icon: '📋', text: `Queue: ${step.queue.map((id) => `[${id}]`).join(' → ')}` });
-      caption.push({ icon: '➜', text: `[${step.chosen}] is at the **front**, so it gets the CPU for at most q = ${quantum}.` });
+      caption.push({ text: `Queue: ${step.queue.map((id) => `[${id}]`).join(' → ')}` });
+      caption.push({ text: `[${step.chosen}] is at the **front**, so it gets the CPU for at most q = ${quantum}.` });
     } else {
       const decidingAgain = algo.preemptive && step.previous;
       ready = {
@@ -120,7 +118,6 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
         preempted: decidingAgain && step.previous.id !== step.chosen ? step.previous.id : null,
       };
       caption.push({
-        icon: '⏱',
         text: decidingAgain
           ? `**Time ${t}** — a new process arrived, so we decide again (preemptive).`
           : `**Time ${t}** — the CPU is free. Who runs next?`,
@@ -128,16 +125,15 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
       if (arrivalLine) caption.push(arrivalLine);
       if (step.ready.length > 1) {
         caption.push({
-          icon: '🔍',
           text: `Compare ${key.word}: ${step.ready.map((r) => `[${r.id}] {${key.cls}|${r.value}}`).join(', ')}`,
         });
       }
-      caption.push({ icon: '➜', text: `Pick [${step.chosen}] — ${reasonFor(step, algorithmKey, key)}.` });
+      caption.push({ text: `Pick [${step.chosen}] — ${reasonFor(step, algorithmKey, key)}.` });
       if (decidingAgain) {
         caption.push(
           step.previous.id === step.chosen
-            ? { icon: '▶', text: `[${step.chosen}] keeps the CPU — nobody is strictly better.` }
-            : { icon: '⏸', text: `[${step.previous.id}] is **preempted** with {bt|${step.previous.remaining} left} and goes back to waiting.` },
+            ? { text: `[${step.chosen}] keeps the CPU — nobody is strictly better.` }
+            : { text: `[${step.previous.id}] is **preempted** with {bt|${step.previous.remaining} left} and goes back to waiting.` },
         );
       }
     }
@@ -158,33 +154,30 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     const run = [];
     if (isRR) {
       run.push({
-        icon: '▶',
         text: length < quantum
           ? `[${step.chosen}] needs only ${length} (less than q = ${quantum}), so it runs ${t} → ${step.end}.`
           : `[${step.chosen}] runs one quantum: ${t} → ${step.end}.`,
       });
     } else if (!algo.preemptive) {
-      run.push({ icon: '▶', text: `[${step.chosen}] runs ${t} → ${step.end} (${length} units) without interruption — non-preemptive.` });
+      run.push({ text: `[${step.chosen}] runs ${t} → ${step.end} (${length} units) without interruption — non-preemptive.` });
     } else {
       run.push({
-        icon: '▶',
         text: finished
           ? `[${step.chosen}] runs ${t} → ${step.end}.`
           : `[${step.chosen}] runs ${t} → ${step.end}. At ${step.end} a new process arrives, so we stop and decide again.`,
       });
     }
     if (finished) {
-      run.push({ icon: '✓', text: `[${step.chosen}] **finishes** at ${step.end} → {ct|CT = ${step.end}}.` });
+      run.push({ text: `[${step.chosen}] **finishes** at ${step.end} → {ct|CT = ${step.end}}.` });
     } else if (isRR) {
       const during = processes.filter((p) => p.arrival > t && p.arrival <= step.end).map((p) => p.id);
       run.push({
-        icon: '↩',
         text: during.length
           ? `[${step.chosen}] has {bt|${left} left}. New arrivals ${chips(during)} join first, then [${step.chosen}] goes to the **back of the queue**.`
           : `[${step.chosen}] has {bt|${left} left} → goes to the **back of the queue**.`,
       });
     } else {
-      run.push({ icon: '⏳', text: `[${step.chosen}] still has {bt|${left} left}.` });
+      run.push({ text: `[${step.chosen}] still has {bt|${left} left}.` });
     }
     push({ phase: 'run', time: step.end, newBlock: true, ready: { ...ready, ran: true }, caption: run });
   }
@@ -194,8 +187,8 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     phase: 'table',
     ready: null,
     caption: [
-      { icon: '🏁', text: '**The Gantt chart is complete.**' },
-      { icon: '🧮', text: 'Now fill the table: {ct|CT} = end of the process’s last block, {tat|TAT} = {ct|CT} − {at|AT}, {wt|WT} = {tat|TAT} − {bt|BT}.' },
+      { text: '**The Gantt chart is complete.**' },
+      { text: 'Now fill the table: {ct|CT} = end of the process’s last block, {tat|TAT} = {ct|CT} − {at|AT}, {wt|WT} = {tat|TAT} − {bt|BT}.' },
     ],
   });
 
@@ -205,14 +198,14 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     push({
       focus: { id: p.id, fields: ['ct'] },
       ctMark: { pid: p.id, time: row.completion },
-      caption: [{ icon: '✓', text: `[${p.id}]’s last block ends at ${row.completion} → {ct|CT = ${row.completion}}.` }],
+      caption: [{ text: `[${p.id}]’s last block ends at ${row.completion} → {ct|CT = ${row.completion}}.` }],
     });
     view.table[p.id] = { ct: row.completion, tat: row.turnaround, wt: row.waiting };
     push({
       focus: { id: p.id, fields: ['tat', 'wt'] },
       caption: [
-        { icon: '⏱', text: `{tat|TAT} = {ct|CT} − {at|AT} = ${row.completion} − ${p.arrival} = {tat|${row.turnaround}}` },
-        { icon: '⌛', text: `{wt|WT} = {tat|TAT} − {bt|BT} = ${row.turnaround} − ${p.burst} = {wt|${row.waiting}}` },
+        { text: `{tat|TAT} = {ct|CT} − {at|AT} = ${row.completion} − ${p.arrival} = {tat|${row.turnaround}}` },
+        { text: `{wt|WT} = {tat|TAT} − {bt|BT} = ${row.turnaround} − ${p.burst} = {wt|${row.waiting}}` },
       ],
     });
   }
@@ -224,17 +217,17 @@ export function buildFrames(algorithmKey, processes, solution, quantum) {
     focus: null,
     ctMark: null,
     averages: { tat: true, wt: false },
-    caption: [{ icon: '➗', text: `Average {tat|TAT} = (${listOf('turnaround')}) / ${n} = ${sumOf('turnaround')} / ${n} = **${format(solution.averages.turnaround)}**` }],
+    caption: [{ text: `Average {tat|TAT} = (${listOf('turnaround')}) / ${n} = ${sumOf('turnaround')} / ${n} = **${format(solution.averages.turnaround)}**` }],
   });
   push({
     averages: { tat: true, wt: true },
-    caption: [{ icon: '➗', text: `Average {wt|WT} = (${listOf('waiting')}) / ${n} = ${sumOf('waiting')} / ${n} = **${format(solution.averages.waiting)}**` }],
+    caption: [{ text: `Average {wt|WT} = (${listOf('waiting')}) / ${n} = ${sumOf('waiting')} / ${n} = **${format(solution.averages.waiting)}**` }],
   });
   push({
     phase: 'done',
     caption: [
-      { icon: '🎉', text: '**Done!** Now try it yourself: close this and build the chart.' },
-      { icon: '💡', text: TIPS[algorithmKey] },
+      { text: '**Done!** Now try it yourself: close this and build the chart.' },
+      { text: TIPS[algorithmKey] },
     ],
   });
 

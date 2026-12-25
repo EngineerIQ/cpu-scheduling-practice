@@ -50,7 +50,6 @@
   padding: 3px 0;
   animation: ex-line calc(0.45s / var(--ex-speed)) ease-out both;
 }
-.ex-icon { flex: none; width: 1.6em; text-align: center; font-size: 1.15em; }
 @keyframes ex-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 .ex-chip {
@@ -137,7 +136,7 @@
   opacity: 0.55;
 }
 .ex-arrival span { background: #cfe2ff; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
-.ex-arrival i { font-style: normal; }
+.ex-arrival i { margin-top: 2px; border: 5px solid transparent; border-top: 8px solid currentColor; border-bottom: 0; }
 /* Labels moved to a higher row keep their arrow on the chart, joined by a thin line. */
 .ex-arrival { --row: 0; --shift: 0px; }
 .ex-arrival span { position: relative; left: var(--shift); z-index: 1; margin-bottom: calc(var(--row) * 16px); }
@@ -274,11 +273,11 @@ html:has(.explainer[open]) { overflow: hidden; }
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     gap: 6px;
   }
-  .ex-controls .btn { min-height: 46px; min-width: 46px; padding: 6px; }
+  .ex-controls .btn { min-height: 46px; min-width: 46px; padding: 6px; font-size: 0.9rem; }
   #ex-progress { order: -2; flex: 1 1 calc(100% - 110px); min-height: 28px; }
   .ex-count { order: -1; }
-  #ex-play { flex: 1 1 90px; min-width: 0; }
-  .ex-speed select { min-height: 46px; width: 74px; padding: 4px; }
+  #ex-play { flex: 1 1 60px; min-width: 0; }
+  .ex-speed select { min-height: 46px; width: 66px; padding: 4px; }
   .ex-keys { display: none; }
 }
 

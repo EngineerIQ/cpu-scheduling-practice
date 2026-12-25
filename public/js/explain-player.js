@@ -1,6 +1,6 @@
 /** The "video" player for the Explain feature: renders frames from explainer.js in a dialog. */
 import { ALGORITHMS } from './scheduler.js';
-import { buildFrames } from './explainer.js';
+import { buildFrames } from './explainer.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,7 +53,6 @@ function renderCaption(frame) {
   $('ex-caption').replaceChildren(
     ...frame.caption.map((line, i) =>
       el('li', { style: `animation-delay:${i * 0.35}s` }, [
-        el('span', { class: 'ex-icon', 'aria-hidden': 'true', text: line.icon }),
         el('span', {}, rich(line.text)),
       ]),
     ),
@@ -77,14 +76,14 @@ function renderReady(frame) {
     const tags = [];
     if (ready.kind === 'queue' && i === 0) tags.push(el('span', { class: 'ex-tag front', text: 'FRONT' }));
     if (ready.kind === 'queue' && i === ready.items.length - 1 && i > 0) tags.push(el('span', { class: 'ex-tag back', text: 'BACK' }));
-    if (frame.justArrived.includes(item.id)) tags.push(el('span', { class: 'ex-tag arrived', text: '▼ new' }));
+    if (frame.justArrived.includes(item.id)) tags.push(el('span', { class: 'ex-tag arrived', text: 'NEW' }));
     cards.push(
       el('div', { class: classes.join(' ') }, [
         ...tags,
         chip(item.id),
         el('span', { class: 'ex-card-value', text: `${item.label} ${item.value}` }),
-        item.id === ready.picked ? el('span', { class: 'ex-arrow', text: ready.ran ? '▶ running' : '➜ picked' }) : '',
-        item.id === ready.preempted ? el('span', { class: 'ex-arrow stop', text: '⏸ preempted' }) : '',
+        item.id === ready.picked ? el('span', { class: 'ex-arrow', text: ready.ran ? 'running' : 'picked' }) : '',
+        item.id === ready.preempted ? el('span', { class: 'ex-arrow stop', text: 'preempted' }) : '',
       ]),
     );
   });
@@ -95,7 +94,7 @@ function buildTimeline() {
   const arrivals = new Map();
   for (const p of player.processes) arrivals.set(p.arrival, [...(arrivals.get(p.arrival) ?? []), p.id]);
   const markers = [...arrivals.entries()].map(([t, ids]) =>
-    el('div', { class: 'ex-arrival', 'data-ids': ids.join(' '), style: `left:${pct(t)}` }, [el('span', { text: ids.join(', ') }), el('i', { text: '▼' })]),
+    el('div', { class: 'ex-arrival', 'data-ids': ids.join(' '), style: `left:${pct(t)}` }, [el('span', { text: ids.join(', ') }), el('i')]),
   );
   $('ex-timeline').replaceChildren(
     el('div', { class: 'ex-arrivals', id: 'ex-arrivals' }, markers),
@@ -168,8 +167,8 @@ function renderTimeline(frame, animate) {
 const STATUS = {
   'not-arrived': ['—', '—', 'not arrived yet'],
   waiting: ['waiting', 'wait', 'waiting'],
-  running: ['▶ running', 'run', 'running'],
-  done: ['✓ done', 'done', 'done'],
+  running: ['running', 'run', 'running'],
+  done: ['done', 'done', 'done'],
 };
 
 function renderTable(frame, previous) {
@@ -218,13 +217,13 @@ function renderAverages(frame) {
 }
 
 /** Scrolls the player, when it doesn't fit the screen, to what the narration is talking about. */
-function followFocus(frame) {
+function followFocus(frame, cameFromTable) {
   const target = frame.averages.tat || frame.averages.wt ? $('ex-avg') : $('ex-table').querySelector('.focus-row');
   if (target) target.scrollIntoView({ block: 'nearest' });
-  else if (player.index === 0) $('explainer').scrollTop = 0;
+  else if (player.index === 0 || cameFromTable) $('explainer').scrollTop = 0;
 }
 
-function render(animate) {
+function render(animate, cameFromTable) {
   const frame = player.frames[player.index];
   const previous = animate ? player.frames[player.index - 1] : null;
   renderCaption(frame);
@@ -232,7 +231,7 @@ function render(animate) {
   renderTimeline(frame, animate);
   renderTable(frame, previous);
   renderAverages(frame);
-  followFocus(frame);
+  followFocus(frame, cameFromTable);
 
   const last = player.frames.length - 1;
   $('ex-progress').value = String(player.index);
@@ -244,8 +243,9 @@ function render(animate) {
 /* ---------- playback ---------- */
 
 function show(index, animate) {
+  const wasTable = ['table', 'done'].includes(player.frames[player.index]?.phase);
   player.index = Math.max(0, Math.min(index, player.frames.length - 1));
-  render(animate);
+  render(animate, wasTable && ['run', 'decide'].includes(player.frames[player.index].phase));
 }
 
 function frameDuration() {
@@ -272,7 +272,7 @@ function schedule() {
 function play() {
   if (player.index >= player.frames.length - 1) show(0, false);
   player.playing = true;
-  $('ex-play').textContent = '⏸ Pause';
+  $('ex-play').textContent = 'Pause';
   $('ex-play').setAttribute('aria-label', 'Pause');
   schedule();
 }
@@ -280,7 +280,7 @@ function play() {
 function pause() {
   player.playing = false;
   clearTimeout(player.timer);
-  $('ex-play').textContent = '▶ Play';
+  $('ex-play').textContent = 'Play';
   $('ex-play').setAttribute('aria-label', 'Play');
 }
 

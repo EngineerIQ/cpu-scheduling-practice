@@ -171,7 +171,7 @@ test('explain frames end with the same Gantt chart and table as the solution', (
         assert.equal(last.remaining[row.id], 0);
         assert.equal(last.status[row.id], 'done');
       }
-      for (const f of frames) assert.ok(f.caption.length > 0 && f.caption.every((c) => c.text && c.icon));
+      for (const f of frames) assert.ok(f.caption.length > 0 && f.caption.every((c) => c.text && !/\p{Extended_Pictographic}/u.test(c.text)));
     }
   }
 });
