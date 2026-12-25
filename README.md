@@ -107,6 +107,7 @@ If your lecturer uses different rules, follow your lecturer.
 │       ├── explain-player.js  # plays those steps
 │       ├── texts.js           # English and Arabic texts
 │       ├── preferences.js     # theme and language
+│       ├── grid-glow.js       # background grid that follows the mouse
 │       └── app.js             # the page itself
 ├── tests/                     # automatic tests
 ├── server.js                  # small local server
