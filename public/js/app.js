@@ -1,6 +1,6 @@
 import { ALGORITHMS, LIMITS, generateProcesses, solve, validateField } from './scheduler.js';
 import { checkGantt, isAnswerCorrect, parseNumber } from './checker.js';
-import { openExplainer } from './explain-player.js';
+import { openExplainer } from './explain-player.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 
