@@ -1,0 +1,11 @@
+{
+  "name": "cpu-scheduling-practice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Practice CPU scheduling problems: generate examples, draw the Gantt chart, check your answers.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
