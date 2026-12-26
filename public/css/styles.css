@@ -342,11 +342,12 @@ html[lang="ar"] body { line-height: 1.7; }
 
 /* ---------- footer ---------- */
 
-.site-footer { padding: 0 0 32px; color: var(--muted); font-size: 0.9rem; }
-.site-footer h2 { font-size: 1rem; color: var(--text); }
-.site-footer ul { margin: 0 0 14px; padding-inline-start: 20px; }
+.site-footer { margin-top: 48px; padding: 32px 0 24px; background: var(--surface); border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
+.footer-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; }
+.site-footer h2 { margin: 0 0 8px; font-size: 1rem; color: var(--text); }
+.site-footer ul { margin: 0; padding-inline-start: 20px; }
 .site-footer li { margin: 4px 0; }
-.site-footer p { margin: 0; }
+.site-footer p { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .site-footer a { color: var(--accent); font-weight: 600; }
 .github-link { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; vertical-align: bottom; }
 .github-link svg { flex: none; fill: var(--text); }
@@ -362,6 +363,7 @@ html[lang="ar"] body { line-height: 1.7; }
   .keyboard-only { display: none; }
 
   .wrap { padding: 0 10px; }
+  .footer-columns { grid-template-columns: 1fr; }
   .preferences { justify-content: space-between; }
   .switch button { min-height: 40px; padding: 2px 12px; }
   .site-header { padding: 12px 0 4px; }
