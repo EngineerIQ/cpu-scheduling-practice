@@ -1,6 +1,7 @@
 {
   "name": "cpu-scheduling-practice",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "description": "Practice CPU scheduling problems: generate examples, draw the Gantt chart, check your answers.",
   "type": "module",

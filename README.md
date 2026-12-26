@@ -148,6 +148,14 @@ On Windows you can also double-click `start.bat`.
 
 ---
 
+## License
+
+The code is under the [MIT License](LICENSE): you may use, change and share it if you keep the copyright notice.
+
+The OS logo is not covered by this license. That means `public/logo.svg` and the same drawing in the header of `public/index.html`. Replace it if you reuse the project. The GitHub logo in the footer belongs to GitHub.
+
+---
+
 <div align="center">
 
 **This project is open source: [EngineerIQ on GitHub](https://github.com/EngineerIQ)**
