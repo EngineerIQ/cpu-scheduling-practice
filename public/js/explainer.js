@@ -7,8 +7,8 @@
  * Caption mini-markup (rendered by the player): [P1] = process chip, {at|5} = coloured
  * highlight (at, bt, pr, ct, tat, wt), **text** = bold.
  */
-import { ALGORITHMS } from './scheduler.js?v=7';
-import { TEXTS, ltr } from './texts.js?v=7';
+import { ALGORITHMS } from './scheduler.js?v=8';
+import { TEXTS, ltr } from './texts.js?v=8';
 
 // Label on the ready cards and highlight colour of the value each algorithm compares.
 const KEY = {

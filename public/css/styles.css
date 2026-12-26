@@ -348,6 +348,8 @@ html[lang="ar"] body { line-height: 1.7; }
 .site-footer li { margin: 4px 0; }
 .site-footer p { margin: 0; }
 .site-footer a { color: var(--accent); font-weight: 600; }
+.github-link { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; vertical-align: bottom; }
+.github-link svg { flex: none; fill: var(--text); }
 
 /* Text with a shorter version for phones */
 .short { display: none; }
