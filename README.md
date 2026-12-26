@@ -156,8 +156,3 @@ The OS logo is not covered by this license. That means `public/logo.svg` and the
 
 ---
 
-<div align="center">
-
-**This project is open source: [EngineerIQ on GitHub](https://github.com/EngineerIQ)**
-
-</div>
