@@ -1,7 +1,7 @@
 /** The "video" player for the Explain feature: renders frames from explainer.js in a dialog. */
-import { ALGORITHMS } from './scheduler.js?v=6';
-import { buildFrames } from './explainer.js?v=6';
-import { text } from './preferences.js?v=6';
+import { ALGORITHMS } from './scheduler.js?v=7';
+import { buildFrames } from './explainer.js?v=7';
+import { text } from './preferences.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 

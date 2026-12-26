@@ -342,7 +342,7 @@ html[lang="ar"] body { line-height: 1.7; }
 
 /* ---------- footer ---------- */
 
-.site-footer { padding: 20px 0 32px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
+.site-footer { padding: 0 0 32px; color: var(--muted); font-size: 0.9rem; }
 .site-footer h2 { font-size: 1rem; color: var(--text); }
 .site-footer ul { margin: 0 0 14px; padding-inline-start: 20px; }
 .site-footer li { margin: 4px 0; }

@@ -1,8 +1,8 @@
-import { ALGORITHMS, LIMITS, generateProcesses, solve, validateField } from './scheduler.js?v=6';
-import { checkGantt, isAnswerCorrect, parseNumber } from './checker.js?v=6';
-import { pickReason } from './explainer.js?v=6';
-import { openExplainer } from './explain-player.js?v=6';
-import { initPreferences, text } from './preferences.js?v=6';
+import { ALGORITHMS, LIMITS, generateProcesses, solve, validateField } from './scheduler.js?v=7';
+import { checkGantt, isAnswerCorrect, parseNumber } from './checker.js?v=7';
+import { pickReason } from './explainer.js?v=7';
+import { openExplainer } from './explain-player.js?v=7';
+import { initPreferences, text } from './preferences.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 
