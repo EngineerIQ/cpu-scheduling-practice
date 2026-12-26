@@ -17,7 +17,7 @@
       };
       const root = document.documentElement;
       root.dataset.theme = saved('cpu-practice-theme', ['light', 'dark']) ?? 'light';
-      root.lang = saved('cpu-practice-lang', ['en', 'ar']) ?? (navigator.language.startsWith('ar') ? 'ar' : 'en');
+      root.lang = saved('cpu-practice-lang', ['en', 'ar']) ?? 'en';
       root.dir = root.lang === 'ar' ? 'rtl' : 'ltr';
     })();
   </script>

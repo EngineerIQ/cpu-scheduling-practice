@@ -24,7 +24,7 @@ A free website for students: get a problem, build the Gantt chart, fill in the t
 | | |
 |---|---|
 | **For** | Students preparing for an Operating Systems exam |
-| **Languages** | English and Arabic (right-to-left) |
+| **Languages** | English (default) and Arabic (right-to-left) |
 | **Themes** | Light (default) and dark |
 | **Devices** | Phone, tablet and computer |
 | **Privacy** | No accounts, no ads, no tracking. Answers stay in your browser |
