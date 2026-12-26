@@ -150,6 +150,6 @@ On Windows you can also double-click `start.bat`.
 
 <div align="center">
 
-**Made by [EngineerIQ](https://github.com/EngineerIQ)**
+**This project is open source · [EngineerIQ on GitHub](https://github.com/EngineerIQ)**
 
 </div>
